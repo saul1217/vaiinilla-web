@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Logo } from "./brand-mark";
+import { Logo, Spinner } from "./brand-mark";
 import { Button } from "./ui";
 import { useAuth } from "../context/auth-context";
 import { api } from "../lib/api";
@@ -8,25 +8,68 @@ import type { LegalVersions } from "../types/api";
 
 /**
  * A quien ya tenía cuenta se le pide aceptar la versión vigente de los términos cuando cambia.
- * Cubre el panel: sin aceptar no se entra a los negocios ni a Plataforma (puede cerrar sesión).
+ * Cubre el panel: sin aceptar no se entra a los negocios ni a Plataforma (puede cerrar sesión). Y si no se pudo
+ * comprobar el consentimiento, tampoco se entra: se ofrece reintentar o cerrar sesión.
  */
 export function ReconsentGate({ children }: { children: React.ReactNode }) {
-  const { reconsent, acceptReconsent, signOut } = useAuth();
-  const [legal, setLegal] = useState<LegalVersions | null>(null);
+  const { user, ready, legal, retryLegal, acceptReconsent, signOut } = useAuth();
+  const [legalDocs, setLegalDocs] = useState<LegalVersions | null>(null);
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const required = legal.status === "requerido";
 
   useEffect(() => {
-    if (!reconsent) return;
+    if (!required) return;
     void api
       .getLegalVersions()
-      .then(setLegal)
-      .catch(() => setLegal(null));
-  }, [reconsent]);
+      .then(setLegalDocs)
+      .catch(() => setLegalDocs(null));
+  }, [required]);
 
-  if (!reconsent) return <>{children}</>;
+  if (!ready || !user) return <>{children}</>;
+
+  if (legal.status === "comprobando") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-cream px-5 py-10" role="status">
+        <span className="inline-flex items-center gap-3 font-semibold text-ink">
+          <Spinner /> Validando tu cuenta…
+        </span>
+      </main>
+    );
+  }
+
+  if (legal.status === "sin-comprobar") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-cream px-5 py-10">
+        <section className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-xl">
+          <Logo />
+          <h1 className="mt-6 text-2xl font-black text-ink">
+            No pudimos comprobar tu cuenta
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Revisa tu conexión y vuelve a intentarlo. Mientras tanto no abrimos
+            el panel.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Button type="button" onClick={retryLegal}>
+              Reintentar
+            </Button>
+            <button
+              type="button"
+              className="text-sm underline"
+              onClick={() => void signOut()}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (legal.status !== "requerido") return <>{children}</>;
 
   async function accept(event: FormEvent) {
     event.preventDefault();
@@ -65,12 +108,12 @@ export function ReconsentGate({ children }: { children: React.ReactNode }) {
             />
             <span>
               Acepto los términos y condiciones
-              {legal ? (
+              {legalDocs ? (
                 <Link
-                  to={`/legal/terminos/${legal.terminos_version}`}
+                  to={`/legal/terminos/${legalDocs.terminos_version}`}
                   className="ml-2 underline"
                 >
-                  Leer {legal.terminos_version}
+                  Leer {legalDocs.terminos_version}
                 </Link>
               ) : null}
             </span>
@@ -83,17 +126,17 @@ export function ReconsentGate({ children }: { children: React.ReactNode }) {
             />
             <span>
               Acepto el aviso de privacidad
-              {legal ? (
+              {legalDocs ? (
                 <Link
-                  to={`/legal/privacidad/${legal.privacidad_version}`}
+                  to={`/legal/privacidad/${legalDocs.privacidad_version}`}
                   className="ml-2 underline"
                 >
-                  Leer {legal.privacidad_version}
+                  Leer {legalDocs.privacidad_version}
                 </Link>
               ) : null}
             </span>
           </label>
-          {legal ? null : (
+          {legalDocs ? null : (
             <p className="text-sm text-muted">
               Cargando los documentos legales…
             </p>

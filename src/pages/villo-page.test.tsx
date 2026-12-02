@@ -48,7 +48,8 @@ beforeEach(() => {
     user: currentUser as unknown as ReturnType<typeof useAuth>['user'],
     ready: true,
     configured: true,
-    reconsent: null,
+    legal: { status: 'al-dia' },
+    retryLegal: vi.fn(),
     acceptReconsent: vi.fn(),
     signOut: vi.fn(() => { currentUser = null; return Promise.resolve(); }),
   }));
