@@ -2870,6 +2870,214 @@
         },
         "type": "object"
       },
+      "Pantalla": {
+        "properties": {
+          "ajustes": {
+            "$ref": "#/components/schemas/PantallaAjustes"
+          },
+          "en_linea": {
+            "description": "La tele consultó su tablero hace menos de 90 s.",
+            "type": "boolean"
+          },
+          "estado": {
+            "enum": [
+              "activa",
+              "revocada"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nombre": {
+            "example": "Pantalla Mostrador",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "plataforma": {
+            "enum": [
+              "google_tv",
+              "android_tv",
+              "roku",
+              "otra"
+            ],
+            "type": "string"
+          },
+          "prueba_solicitada_en": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "revocado_en": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "ultimo_uso_en": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "vinculada_en": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "vinculada_por": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PantallaAjustes": {
+        "properties": {
+          "anuncia_en_espacio": {
+            "description": "En mesa, barra o asiento, cuando el personal lo lleva.",
+            "type": "boolean"
+          },
+          "anuncia_encargos": {
+            "description": "Encargos con fecha de entrega.",
+            "type": "boolean"
+          },
+          "anuncia_para_llevar": {
+            "description": "Para llevar y lo que el cliente recoge en la barra.",
+            "type": "boolean"
+          },
+          "nombre_visible": {
+            "description": "`solo_numero` nunca manda el nombre a la tele.",
+            "enum": [
+              "solo_numero",
+              "nombre_inicial"
+            ],
+            "type": "string"
+          },
+          "quitar_tras_minutos": {
+            "description": "Un pedido listo sale de la tele a los N minutos aunque nadie lo marque.",
+            "maximum": 240,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "tono": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "PantallaTablero": {
+        "properties": {
+          "caja_abierta": {
+            "description": "Hay al menos una caja abierta; si no, la tele puede pasar a reposo.",
+            "type": "boolean"
+          },
+          "generado_en": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "negocio": {
+            "properties": {
+              "logo_url": {
+                "nullable": true,
+                "type": "string"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "zona_horaria": {
+                "example": "America/Mexico_City",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "pantalla": {
+            "properties": {
+              "ajustes": {
+                "$ref": "#/components/schemas/PantallaAjustes"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "plataforma": {
+                "enum": [
+                  "google_tv",
+                  "android_tv",
+                  "roku",
+                  "otra"
+                ],
+                "type": "string"
+              },
+              "prueba_solicitada_en": {
+                "description": "Cambia cuando el admin pide un llamado de prueba.",
+                "format": "date-time",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "pedidos": {
+            "description": "Solo pedidos listos, del más reciente al más antiguo (máximo 60).",
+            "items": {
+              "properties": {
+                "destino": {
+                  "enum": [
+                    "para_llevar",
+                    "en_espacio"
+                  ],
+                  "type": "string"
+                },
+                "encargo": {
+                  "type": "boolean"
+                },
+                "espacio": {
+                  "nullable": true,
+                  "properties": {
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "tipo": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "folio": {
+                  "type": "integer"
+                },
+                "id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "listo_en": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "nombre": {
+                  "description": "Nombre e inicial; null con `solo_numero` o sin nombre.",
+                  "example": "Sofía R.",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "recoge_en_barra": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PlatformContext": {
         "properties": {
           "access_token": {
@@ -3354,6 +3562,29 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Reconsentimiento": {
+        "description": "Estado del consentimiento legal de la identidad contra las versiones vigentes. Con `requerido: true` la app debe mostrar los términos antes de dejar usar la cuenta.",
+        "properties": {
+          "privacidad_version": {
+            "example": "2026-10",
+            "type": "string"
+          },
+          "requerido": {
+            "example": false,
+            "type": "boolean"
+          },
+          "terminos_version": {
+            "example": "2026-10",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requerido",
+          "terminos_version",
+          "privacidad_version"
+        ],
         "type": "object"
       },
       "SessionAccess": {
@@ -4935,6 +5166,18 @@
         "scheme": "bearer",
         "type": "http"
       },
+      "pantallaAuth": {
+        "bearerFormat": "pant_<43 caracteres base64url>",
+        "description": "Token opaco de una pantalla de TV. Lo recibe la tele al vincularla; desvincularla lo corta al instante. Solo sirve en /api/v1/pantalla/tablero.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "pantallaSolicitudAuth": {
+        "bearerFormat": "pantsol_<43 caracteres base64url>",
+        "description": "Secreto que recibe la tele al pedir su código. Solo sirve para preguntar si ya la vincularon y deja de servir al entregar el token o al vencer el código.",
+        "scheme": "bearer",
+        "type": "http"
+      },
       "platformAuth": {
         "bearerFormat": "JWT",
         "description": "Token de plataforma RS256 (10 min). Solo contiene autoridad_id y rol superadmin.",
@@ -6007,7 +6250,7 @@
         ]
       },
       "put": {
-        "description": "Roles `admin` y `cajero`. Acepta una imagen JPG, PNG o WebP de hasta 5 MB. El backend la almacena en Supabase Storage y conserva únicamente su URL pública.\n",
+        "description": "Roles `admin` y `cajero`. Acepta una imagen JPG, PNG o WebP de hasta 5 MB. El backend la convierte siempre a WebP (lado mayor de 1200 px como máximo, orientación EXIF aplicada y sin metadatos), la almacena en Supabase Storage y conserva únicamente su URL pública, que termina en `.webp`.\n",
         "parameters": [
           {
             "in": "path",
@@ -6057,7 +6300,7 @@
             "$ref": "#/components/responses/Error404"
           },
           "413": {
-            "description": "La imagen supera 5 MB"
+            "description": "La imagen supera 5 MB o 50 megapíxeles"
           },
           "415": {
             "description": "El formato o contenido no es una imagen permitida"
@@ -15869,6 +16112,641 @@
         ]
       }
     },
+    "/api/v1/pantalla/solicitudes": {
+      "post": {
+        "description": "Sin sesión. Regresa un código de 6 letras (para el QR y para teclearlo) que vence en 5 minutos, y un secreto con el que la tele pregunta si ya la vincularon. El secreto se muestra solo aquí. Límite de 120 por hora por IP (429 con Retry-After). No usa Idempotency-Key: la respuesta lleva un secreto y no se guarda.\n",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "plataforma": {
+                    "enum": [
+                      "google_tv",
+                      "android_tv",
+                      "roku",
+                      "otra"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "codigo": {
+                          "example": "K7P4QX",
+                          "pattern": "^[A-HJ-NP-Z2-9]{6}$",
+                          "type": "string"
+                        },
+                        "expira_en": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "secreto": {
+                          "example": "pantsol_3q2-7wY2mJ0Qx0b1K9f8VgW5hN4cR6tZ1uA2sD3fG4h",
+                          "type": "string"
+                        },
+                        "vigencia_segundos": {
+                          "example": 300,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Código y secreto de la solicitud."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        },
+        "security": [],
+        "summary": "La tele pide un código para vincularse",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantalla/solicitudes/estado": {
+      "post": {
+        "description": "Con el secreto de la solicitud. Mientras nadie la vincula responde `pendiente`, o `reclamada` con quién la está vinculando. Al vincularla responde `vinculada` con el token de la pantalla. Si la respuesta se pierde, preguntar otra vez da un token nuevo y el anterior deja de servir; el secreto se apaga cuando un token lee el tablero por primera vez. La tele pregunta cada 2 a 3 s. No usa Idempotency-Key: la respuesta lleva el token y no se guarda.\n",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "estado": {
+                          "enum": [
+                            "pendiente",
+                            "reclamada",
+                            "vinculada"
+                          ],
+                          "type": "string"
+                        },
+                        "expira_en": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "negocio": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "nombre": {
+                          "description": "Nombre de la pantalla ya vinculada.",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reclamada_por": {
+                          "example": "Laura G.",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "token": {
+                          "description": "Solo con `vinculada`. En la base solo queda su SHA-256.",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Estado de la vinculación."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "description": "SCREEN_REQUEST_INVALID (secreto inexistente",
+            "usado o con otra forma).": null
+          },
+          "403": {
+            "description": "SCREEN_REVOKED"
+          },
+          "410": {
+            "description": "SCREEN_CODE_EXPIRED: venció sin vincularse; pide un código nuevo."
+          }
+        },
+        "security": [
+          {
+            "pantallaSolicitudAuth": []
+          }
+        ],
+        "summary": "La tele pregunta si ya la vincularon (y recibe su token)",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantalla/tablero": {
+      "get": {
+        "description": "Con el token de la pantalla. Solo pedidos en estado `listo` del negocio, filtrados por los ajustes de la pantalla, que quedaron listos hace menos de `quitar_tras_minutos`. Sin precios, pagos ni datos de contacto. La tele lo consulta cada ~5 s.\n",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PantallaTablero"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Tablero."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED o SCREEN_TOKEN_INVALID."
+          },
+          "403": {
+            "description": "SCREEN_REVOKED (la desvincularon) o ESTABLISHMENT_SUSPENDED."
+          }
+        },
+        "security": [
+          {
+            "pantallaAuth": []
+          }
+        ],
+        "summary": "Tablero de la tele (solo pedidos listos)",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas": {
+      "get": {
+        "description": "Rol `admin`. Vinculadas primero, luego las desvinculadas. Nunca trae tokens.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Pantalla"
+                      },
+                      "type": "array"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Pantallas."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          }
+        },
+        "summary": "Pantallas del negocio",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas/reclamar": {
+      "post": {
+        "description": "Rol `admin`. Aparta la pantalla para su negocio mientras termina de configurarla: la tele muestra quién la está vinculando y otro negocio ya no puede tomarla. Acepta el código (con o sin guiones) o la liga completa del QR. Límite de 30 por hora por usuario junto con vincular. Repetirlo es seguro.\n",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "codigo": {
+                    "example": "K7P-4QX",
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "codigo"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "expira_en": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "plataforma": {
+                          "enum": [
+                            "google_tv",
+                            "android_tv",
+                            "roku",
+                            "otra"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Pantalla apartada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "SCREEN_CODE_NOT_FOUND (no existe o venció)."
+          },
+          "409": {
+            "description": "SCREEN_CODE_TAKEN (otro negocio la apartó)."
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        },
+        "summary": "El admin escanea el código de la tele",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas/vincular": {
+      "post": {
+        "description": "Rol `admin`. Con el código de la tele (vigente, pendiente o apartado por su negocio). El código deja de servir y la tele recibe su token en su siguiente consulta. Los ajustes que no se manden toman su valor inicial (para llevar y en mesa sí, encargos no, nombre e inicial, 30 minutos, tono encendido). Repetir con la misma Idempotency-Key reproduce la primera respuesta, aunque el código ya se haya usado.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "codigo": {
+                        "example": "K7P4QX",
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "nombre": {
+                        "example": "Pantalla Mostrador",
+                        "maxLength": 60,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "codigo",
+                      "nombre"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PantallaAjustes"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Pantalla"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Pantalla vinculada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "SCREEN_CODE_NOT_FOUND (no existe o venció)."
+          },
+          "409": {
+            "description": "SCREEN_CODE_TAKEN (otro negocio la apartó) o IDEMPOTENCY_KEY_REUSED."
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          }
+        },
+        "summary": "El admin vincula la tele con nombre y ajustes",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas/{id}": {
+      "patch": {
+        "description": "Rol `admin`. La tele toma el cambio en su siguiente consulta del tablero.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "nombre": {
+                        "maxLength": 60,
+                        "type": "string"
+                      },
+                      "version_esperada": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PantallaAjustes"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Pantalla"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Pantalla actualizada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "SCREEN_NOT_FOUND"
+          },
+          "409": {
+            "description": "SCREEN_REVOKED o SCREEN_VERSION_CONFLICT."
+          }
+        },
+        "summary": "Cambia el nombre o los ajustes de una pantalla",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas/{id}/probar": {
+      "post": {
+        "description": "Rol `admin`. La tele lo nota por `prueba_solicitada_en` en su tablero.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Pantalla"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Prueba solicitada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "SCREEN_NOT_FOUND"
+          },
+          "409": {
+            "description": "SCREEN_REVOKED"
+          }
+        },
+        "summary": "Pide a la tele un llamado de prueba",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
+    "/api/v1/pantallas/{id}/revocar": {
+      "post": {
+        "description": "Rol `admin`. Su token deja de leer pedidos al instante y la tele recibe SCREEN_REVOKED; para volver a usarla hay que vincularla de nuevo con un código.\n",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Pantalla"
+                    },
+                    "error": {
+                      "example": null,
+                      "nullable": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Pantalla desvinculada."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "SCREEN_NOT_FOUND"
+          },
+          "409": {
+            "description": "SCREEN_REVOKED"
+          }
+        },
+        "summary": "Desvincula una pantalla",
+        "tags": [
+          "Pantallas"
+        ]
+      }
+    },
     "/api/v1/pedidos": {
       "get": {
         "description": "Filtrado server-side según el rol: `cliente` solo los suyos; `cajero` los pedidos en efectivo `por_cobrar` y los `listo` para llevar; los pedidos Stripe pendientes o fallidos no aparecen para cobro manual; `cocina` los `cobrado`/`preparando`/`listo` que requieren cocina (con solo sus items); `mesero` los `listo` en espacio; `admin` todos en lectura. Orden estable por `actualizado_en`, luego `id`.\n",
@@ -21288,7 +22166,7 @@
     },
     "/api/v1/sesiones/accesos": {
       "get": {
-        "description": "Devuelve únicamente membresías activas de la identidad verificada. Incluye establecimientos activos y suspendidos; el cliente puede recordar una selección, pero debe solicitar un contexto nuevo y nunca fabricar el rol.\nQuien administra un negocio recibe aquí también las membresías de `cajero`, `mesero` y `cocina` de ese negocio (se crean o reactivan antes de listar), para cubrir a quien falte. Se quitan cuando se le quita la administración.\n",
+        "description": "Devuelve únicamente membresías activas de la identidad verificada. Incluye establecimientos activos y suspendidos; el cliente puede recordar una selección, pero debe solicitar un contexto nuevo y nunca fabricar el rol.\nQuien administra un negocio recibe aquí también las membresías de `cajero`, `mesero` y `cocina` de ese negocio (se crean o reactivan antes de listar), para cubrir a quien falte. Se quitan cuando se le quita la administración.\nEn `meta.reconsentimiento` dice si la identidad ya aceptó las versiones legales vigentes. `requerido: true` (no hay aceptación de esas versiones, aunque la cuenta exista desde antes) significa que la app debe pedir los términos y el aviso de privacidad antes de dejarla entrar; se registran con `POST /identidad/alta` y las versiones que trae este campo.\n",
         "responses": {
           "200": {
             "content": {
@@ -21306,7 +22184,22 @@
                       "nullable": true
                     },
                     "meta": {
-                      "$ref": "#/components/schemas/Meta"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Meta"
+                        },
+                        {
+                          "properties": {
+                            "reconsentimiento": {
+                              "$ref": "#/components/schemas/Reconsentimiento"
+                            }
+                          },
+                          "required": [
+                            "reconsentimiento"
+                          ],
+                          "type": "object"
+                        }
+                      ]
                     }
                   },
                   "type": "object"
@@ -21411,7 +22304,22 @@
                       "nullable": true
                     },
                     "meta": {
-                      "$ref": "#/components/schemas/Meta"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Meta"
+                        },
+                        {
+                          "properties": {
+                            "reconsentimiento": {
+                              "$ref": "#/components/schemas/Reconsentimiento"
+                            }
+                          },
+                          "required": [
+                            "reconsentimiento"
+                          ],
+                          "type": "object"
+                        }
+                      ]
                     }
                   },
                   "type": "object"
@@ -21490,7 +22398,22 @@
                       "nullable": true
                     },
                     "meta": {
-                      "$ref": "#/components/schemas/Meta"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Meta"
+                        },
+                        {
+                          "properties": {
+                            "reconsentimiento": {
+                              "$ref": "#/components/schemas/Reconsentimiento"
+                            }
+                          },
+                          "required": [
+                            "reconsentimiento"
+                          ],
+                          "type": "object"
+                        }
+                      ]
                     }
                   },
                   "type": "object"
@@ -25785,6 +26708,10 @@
     {
       "description": "Dispositivo de voz en la mesa (Fase 1): alta, mesa, token y baja desde el panel, y lo que hace el dispositivo con su token. Protocolo completo en docs/villo-protocolo.md.",
       "name": "VILLO"
+    },
+    {
+      "description": "Pantallas de TV (Google TV, Android TV, Roku) que anuncian solo los pedidos listos: la tele pide un código, el admin lo escanea y la vincula, y la tele lee su tablero.",
+      "name": "Pantallas"
     }
   ]
 }
