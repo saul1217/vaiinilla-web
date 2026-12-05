@@ -72,11 +72,11 @@ async function login(page: Page, email: string, password: string) {
   const accesos = esperarAccesos(page);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/accesos$|\/app/);
+  await aceptarTerminosSiHaceFalta(page, accesos);
   if (page.url().endsWith('/accesos')) {
     await page.locator('button.access-card:not(.access-card--skeleton)').first().click();
   }
   await expect(page).toHaveURL(/\/app/);
-  await aceptarTerminosSiHaceFalta(page, accesos);
 }
 
 // Si los datos de develop no están (error de carga, tienda sin sembrar), la corrida queda BLOQUEADA, no como regresión,
