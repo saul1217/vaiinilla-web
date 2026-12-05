@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { aceptarTerminosSiHaceFalta, esperarAccesos } from './reconsentimiento';
 
 // QA-047. Panel contra el stack de QA (QA-044): cuentas por entorno o `.env.e2e.local` (fuera de git).
 function loadEnv(): Record<string, string> {
@@ -32,12 +33,14 @@ async function login(page: Page, email: string) {
   await page.goto('/acceso');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
+  const accesos = esperarAccesos(page);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/accesos$|\/app/);
   if (page.url().endsWith('/accesos')) {
     await page.locator('button.access-card:not(.access-card--skeleton)').first().click();
   }
   await expect(page).toHaveURL(/\/app/);
+  await aceptarTerminosSiHaceFalta(page, accesos);
 }
 
 test.describe('Mesero', () => {

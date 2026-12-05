@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { LOCAL_BASE_URL } from './base-url';
+import { aceptarTerminosSiHaceFalta, esperarAccesos } from './reconsentimiento';
 
 // Credenciales de la tienda QA de desarrollo: `.env.e2e.local` (fuera de git).
 function loadEnv(): Record<string, string> {
@@ -41,12 +42,14 @@ async function login(page: Page, { email, password }: { email: string; password:
   await page.goto('/acceso');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
+  const accesos = esperarAccesos(page);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/accesos$|\/app/);
   if (page.url().endsWith('/accesos')) {
     await page.locator('button.access-card:not(.access-card--skeleton)').first().click();
   }
   await expect(page).toHaveURL(/\/app/);
+  await aceptarTerminosSiHaceFalta(page, accesos);
 }
 
 test('acceso: formulario vacío y error de credenciales', async ({ page }, info) => {
