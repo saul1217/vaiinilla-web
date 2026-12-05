@@ -123,7 +123,7 @@ describe("Vaiinilla API client", () => {
   });
 
   it("elimina la cuenta propia con token reciente y llave idempotente estable", async () => {
-    const deletionKey = "f5538f5a-ddea-40cb-a992-beb6ea4a91cd";
+    const deletionKey = "f5538f5a-ddea-40cb-a992-beb6ea4a91cd"; // gitleaks:allow (UUID inventada de prueba)
     server.use(
       http.delete(`${baseUrl}/identidad/cuenta`, async ({ request }) => {
         expect(request.headers.get("Authorization")).toBe(
@@ -1025,7 +1025,7 @@ describe("Vaiinilla API client", () => {
   });
 
   it("crea un pedido de staff con la llave que pone quien llama", async () => {
-    const key = "7d0c3a52-6a4e-4d1e-9b47-1f0c2a9e8b10";
+    const key = "7d0c3a52-6a4e-4d1e-9b47-1f0c2a9e8b10"; // gitleaks:allow (UUID inventada de prueba)
     const input: StaffOrderInput = {
       metodo_pago: "efectivo",
       destino: "en_espacio",
