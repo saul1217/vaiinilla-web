@@ -16,3 +16,8 @@ e53e334b68439606ab4fa90f0ea647cab6e3429e:src/lib/api.test.ts:generic-api-key:791
 # squash de web#224 movió de línea. Son datos inventados, no credenciales; desde este cambio la línea lleva gitleaks:allow.
 d6d5082e9c8a8ca48c23399fabe63b3a0d7172af:src/lib/api.test.ts:generic-api-key:126
 d6d5082e9c8a8ca48c23399fabe63b3a0d7172af:src/lib/api.test.ts:generic-api-key:1028
+# Las mismas dos UUID en el commit original de la rama feature/reconsentimiento-legal (antes del squash de web#224).
+404d87434c8cf0b01381c09257a7bfced7c2be40:src/lib/api.test.ts:generic-api-key:126
+404d87434c8cf0b01381c09257a7bfced7c2be40:src/lib/api.test.ts:generic-api-key:1028
+# UUID inventada ('...-112233445566') de la llave idempotente en la rama de web#164 (bot/84); no es una credencial.
+84f6a0ecfe198425c118d407e6be183a700c4ebf:src/lib/api.test.ts:generic-api-key:50
