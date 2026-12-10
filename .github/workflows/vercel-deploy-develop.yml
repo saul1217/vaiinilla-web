@@ -1,4 +1,4 @@
-# Project vaiinilla-web: develop deploys as preview; dev.vaiinilla.app is the develop branch domain.
+# Project vaiinilla-web: develop deploys as preview; dev.vaiinilla.app is the develop branch domain; it is assigned automatically because the deploy carries the githubCommitRef=develop metadata (vercel alias set is not allowed for this cross-scope domain).
 # Builds on the GitHub runner and deploys to Vercel with the CLI, authenticated with the
 # InnovaPro token (VERCEL_TOKEN). The deployment does not go through the Vercel Git
 # integration, so the commit author is not checked as a Vercel member.
@@ -65,10 +65,3 @@ jobs:
           URL="$(npx --yes "vercel@${VERCEL_CLI_VERSION}" deploy "${ARGS[@]}")"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Deployed: $URL" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Alias develop domain
-        env:
-          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
-        run: |
-          npx --yes "vercel@${VERCEL_CLI_VERSION}" alias set "$DEPLOY_URL" dev.vaiinilla.app --scope "$VERCEL_ORG_ID"
-          echo "Aliased: dev.vaiinilla.app" >> "$GITHUB_STEP_SUMMARY"
