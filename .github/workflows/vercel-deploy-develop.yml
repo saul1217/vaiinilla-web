@@ -39,7 +39,13 @@ jobs:
           node-version: "24"
 
       - name: Pull Vercel environment
-        run: npx --yes "vercel@${VERCEL_CLI_VERSION}" pull --yes --environment="$VERCEL_TARGET" --git-branch="$GIT_BRANCH"
+        run: |
+          # Branch-specific variables only exist for the preview environment.
+          if [ "$VERCEL_TARGET" = "preview" ]; then
+            npx --yes "vercel@${VERCEL_CLI_VERSION}" pull --yes --environment=preview --git-branch="$GIT_BRANCH"
+          else
+            npx --yes "vercel@${VERCEL_CLI_VERSION}" pull --yes --environment=production
+          fi
 
       - name: Build
         run: |
@@ -64,5 +70,5 @@ jobs:
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          npx --yes "vercel@${VERCEL_CLI_VERSION}" alias set "$DEPLOY_URL" dev.vaiinilla.app
+          npx --yes "vercel@${VERCEL_CLI_VERSION}" alias set "$DEPLOY_URL" dev.vaiinilla.app --scope "$VERCEL_ORG_ID"
           echo "Aliased: dev.vaiinilla.app" >> "$GITHUB_STEP_SUMMARY"
