@@ -1,0 +1,68 @@
+# Project vaiinilla-web: develop deploys as preview; dev.vaiinilla.app is the develop branch domain.
+# Builds on the GitHub runner and deploys to Vercel with the CLI, authenticated with the
+# InnovaPro token (VERCEL_TOKEN). The deployment does not go through the Vercel Git
+# integration, so the commit author is not checked as a Vercel member.
+name: vercel-deploy-develop
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy (develop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_CLI_VERSION: "64.7.0"
+      VERCEL_TARGET: preview
+      GIT_BRANCH: ${{ github.ref_name }}
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Pull Vercel environment
+        run: npx --yes "vercel@${VERCEL_CLI_VERSION}" pull --yes --environment="$VERCEL_TARGET" --git-branch="$GIT_BRANCH"
+
+      - name: Build
+        run: |
+          if [ "$VERCEL_TARGET" = "production" ]; then
+            npx --yes "vercel@${VERCEL_CLI_VERSION}" build --prod
+          else
+            npx --yes "vercel@${VERCEL_CLI_VERSION}" build
+          fi
+
+      - name: Deploy (prebuilt)
+        id: deploy
+        run: |
+          ARGS=(--prebuilt --meta "githubDeployment=1" --meta "githubCommitRef=$GIT_BRANCH" --meta "githubCommitSha=$GIT_SHA" --meta "githubOrg=${{ github.repository_owner }}" --meta "githubRepo=${{ github.event.repository.name }}")
+          if [ "$VERCEL_TARGET" = "production" ]; then
+            ARGS+=(--prod)
+          fi
+          URL="$(npx --yes "vercel@${VERCEL_CLI_VERSION}" deploy "${ARGS[@]}")"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Alias develop domain
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          npx --yes "vercel@${VERCEL_CLI_VERSION}" alias set "$DEPLOY_URL" dev.vaiinilla.app
+          echo "Aliased: dev.vaiinilla.app" >> "$GITHUB_STEP_SUMMARY"
