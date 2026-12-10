@@ -1,11 +1,4 @@
 {
-  "git": {
-    "deploymentEnabled": {
-      "**": false,
-      "main": true,
-      "develop": true
-    }
-  },
   "rewrites": [
     {
       "source": "/((?!assets/|robots\\.txt$).*)",
@@ -31,5 +24,8 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
