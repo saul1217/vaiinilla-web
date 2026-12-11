@@ -19,7 +19,7 @@ import {
   type Mesh,
   type Object3D,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import glbUrl from '../../assets/kiosko/vaini_kiosko.glb?url';
 import { KIOSKO_VAINI_VIDA } from '../../lib/kiosko-feature';
@@ -55,6 +55,26 @@ const ENCUADRES = {
 };
 const CRUCE_A_UNA_VEZ = 0.15;
 const CRUCE_A_BUCLE = 0.3;
+
+/**
+ * Carga el modelo. Si viene incrustado como data: URL (la vista previa de un solo archivo lo
+ * empaqueta así), lo decodifica aquí en vez de pedirlo por red.
+ */
+function cargarModelo(url: string, listo: (gltf: GLTF) => void, fallo: () => void) {
+  const loader = new GLTFLoader();
+  if (!url.startsWith('data:')) {
+    loader.load(url, listo, undefined, fallo);
+    return;
+  }
+  try {
+    const binario = atob(url.slice(url.indexOf(',') + 1));
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+    loader.parse(bytes.buffer, '', listo, fallo);
+  } catch {
+    fallo();
+  }
+}
 
 function encuadreDe(accion: AccionVaini | undefined) {
   if (!accion || !ACCIONES_AMPLIAS.has(accion)) return ENCUADRES.normal;
@@ -225,7 +245,7 @@ export function VainiEscena({ secuencia, zona, alFallar }: Props) {
     };
     cuadro = requestAnimationFrame(animar);
 
-    new GLTFLoader().load(
+    cargarModelo(
       glbUrl,
       (gltf) => {
         if (!vivo) return;
@@ -247,7 +267,6 @@ export function VainiEscena({ secuencia, zona, alFallar }: Props) {
         mixer.update(0);
         setCargando(false);
       },
-      undefined,
       () => {
         if (!vivo) return;
         setCargando(false);
