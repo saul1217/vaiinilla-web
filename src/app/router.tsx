@@ -15,6 +15,7 @@ import { HOTEL_ADMIN_ENABLED } from "../lib/hotel-admin-feature";
 import { HOTEL_STAFF_ENABLED } from "../lib/hotel-staff-feature";
 import { HOUSEKEEPING_ROLES, RECEPTION_ROLES } from "../lib/hotel-staff";
 import { WALLET_CAJA_ENABLED } from "../lib/wallet-caja-feature";
+import { KIOSKO_ENABLED } from "../lib/kiosko-feature";
 import { BOWLING_ADMIN_ENABLED } from "../lib/bowling-admin-feature";
 import { REPARTO_ENABLED } from "../lib/reparto-feature";
 import { SCHOOL_ADMIN_ENABLED } from "../lib/school-admin-feature";
@@ -202,6 +203,11 @@ const StaffManualPage = lazy(() =>
 const MyShiftPage = lazy(() =>
   import("../pages/my-shift-page").then((module) => ({
     default: module.MyShiftPage,
+  })),
+);
+const KioskoPage = lazy(() =>
+  import("../pages/kiosko-page").then((module) => ({
+    default: module.KioskoPage,
   })),
 );
 const VilloPage = lazy(() =>
@@ -497,6 +503,11 @@ export function AppRouter() {
           <Route exact path="/villo">
             <VilloPage />
           </Route>
+          {KIOSKO_ENABLED && (
+            <Route exact path="/kiosko">
+              <KioskoPage />
+            </Route>
+          )}
           <Route path="/app">
             <TenantArea />
           </Route>
