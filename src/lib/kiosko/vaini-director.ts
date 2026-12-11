@@ -1,5 +1,6 @@
 import {
   AnimationMixer,
+  AnimationUtils,
   LoopOnce,
   LoopRepeat,
   Vector3,
@@ -9,6 +10,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { ACCIONES_AMPLIAS, ACCIONES_UNA_VEZ, type AccionVaini, type SecuenciaVaini } from './vaini-acciones';
+import { Molestia, type ReaccionVaini } from './molestar';
 import { VidaVaini, VIDA_VAINI } from './vida-vaini';
 
 /** Parte de la pantalla que no tapa el panel, en fracciones (0 a 1) del ancho y alto. */
@@ -43,10 +45,27 @@ function encuadreDe(accion: AccionVaini | undefined) {
  * Lo que Vaini hace y cómo se encuadra, sin DOM ni WebGL: la escena del kiosko lo usa cada
  * cuadro, y también sirve para dibujar los pasos sin pantalla al revisarlos.
  */
+export interface OpcionesDirector {
+  /** Rebote, mirada, respiración y parpadeo en código (KIOSKO_VAINI_VIDA). */
+  vida: boolean;
+  /** Reacciones cuando lo pican (KIOSKO_MOLESTAR). */
+  molestar: boolean;
+  azar?: () => number;
+}
+
+/** Mallas que cuentan como tocar a Vaini: su cuerpo, ojos, brazos y patas, y el traje. */
+export function esMallaDeVaini(nombre: string): boolean {
+  return nombre.startsWith('Vaini_') || nombre === 'Traje' || nombre.startsWith('Traje_');
+}
+
 export class DirectorVaini {
   readonly mixer: AnimationMixer;
   private readonly vida: VidaVaini | null;
   private readonly clips = new Map<string, AnimationClip>();
+  // Reacciones: se tocan aditivas, encima de la acción del flujo, sin cruce.
+  private readonly reacciones = new Map<ReaccionVaini, AnimationAction>();
+  private readonly molestia: Molestia | null;
+  private reloj = 0;
   private lista: AccionVaini[] = [];
   private indice = 0;
   private actual: AnimationAction | null = null;
@@ -57,10 +76,21 @@ export class DirectorVaini {
   private alto = ENCUADRES.normal.alto;
   private primerCuadro = true;
 
-  constructor(modelo: Object3D, clips: readonly AnimationClip[], conVida: boolean, azar: () => number = Math.random) {
-    for (const clip of clips) this.clips.set(clip.name, clip);
+  constructor(modelo: Object3D, clips: readonly AnimationClip[], opciones: OpcionesDirector) {
     this.mixer = new AnimationMixer(modelo);
-    this.vida = conVida ? new VidaVaini(modelo, azar) : null;
+    for (const clip of clips) {
+      if (!clip.name.startsWith('reaccion_')) {
+        this.clips.set(clip.name, clip);
+      } else if (opciones.molestar) {
+        // Si se tocaran como una acción normal apagarían el traje y el escenario (LEEME del modelo).
+        const aditiva = this.mixer.clipAction(AnimationUtils.makeClipAdditive(clip.clone()));
+        aditiva.setLoop(LoopOnce, 1);
+        aditiva.clampWhenFinished = false;
+        this.reacciones.set(clip.name as ReaccionVaini, aditiva);
+      }
+    }
+    this.molestia = opciones.molestar && this.reacciones.size > 0 ? new Molestia() : null;
+    this.vida = opciones.vida ? new VidaVaini(modelo, opciones.azar ?? Math.random) : null;
     this.mixer.addEventListener('finished', (e) => {
       if (e.action !== this.actual) return;
       if (this.indice < this.lista.length - 1) {
@@ -85,8 +115,29 @@ export class DirectorVaini {
     this.vida?.mirarA(x, y);
   }
 
+  /**
+   * Alguien tocó a Vaini. Reacciona según cuántas veces seguidas lo han picado; devuelve la
+   * reacción que tocó, o null si no hizo caso (está codeando, en algo de una vez o ya reaccionando).
+   */
+  tocado(): ReaccionVaini | null {
+    const reaccion = this.molestia?.tocar(this.reloj, this.accion) ?? null;
+    if (reaccion) this.reaccionar(reaccion);
+    return reaccion;
+  }
+
+  /** Toca una reacción encima de lo que esté haciendo. */
+  reaccionar(reaccion: ReaccionVaini): void {
+    const accion = this.reacciones.get(reaccion);
+    if (!accion) return;
+    accion.reset().setEffectiveWeight(1).fadeIn(0.08).play();
+    this.vida?.patada(0.5);
+  }
+
   /** Avanza la animación dt segundos. */
   avanzar(dt: number): void {
+    this.reloj += dt;
+    const calma = this.molestia?.revisar(this.reloj, this.accion);
+    if (calma) this.reaccionar(calma);
     // Quitar la vida del cuadro anterior antes de que el mixer ponga la pose (ver vida-vaini.ts).
     this.vida?.deshacer();
     this.mixer.update(dt);

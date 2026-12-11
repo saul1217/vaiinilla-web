@@ -22,3 +22,10 @@ export const KIOSKO_PAGO_TARJETA = false;
  * azar. Los valores para ajustarlo están en src/lib/kiosko/vida-vaini.ts (VIDA_VAINI).
  */
 export const KIOSKO_VAINI_VIDA = true;
+
+/**
+ * Picar a Vaini: al tocarlo en la pantalla reacciona (sorpresa, cosquillas, molesto, mareado y
+ * luego se calma), según cuántas veces seguidas lo toquen. No cambia de paso ni toca botones.
+ * Las reglas están en src/lib/kiosko/molestar.ts.
+ */
+export const KIOSKO_MOLESTAR = true;
