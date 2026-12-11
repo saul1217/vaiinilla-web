@@ -6,8 +6,10 @@ import {
   NeutralToneMapping,
   PMREMGenerator,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   Timer,
+  Vector2,
   WebGLRenderer,
   type Material,
   type Mesh,
@@ -16,9 +18,9 @@ import {
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import glbUrl from '../../assets/kiosko/vaini_kiosko.glb?url';
-import { KIOSKO_VAINI_VIDA } from '../../lib/kiosko-feature';
+import { KIOSKO_MOLESTAR, KIOSKO_VAINI_VIDA } from '../../lib/kiosko-feature';
 import type { SecuenciaVaini } from '../../lib/kiosko/vaini-acciones';
-import { DirectorVaini, type ZonaLibre } from '../../lib/kiosko/vaini-director';
+import { DirectorVaini, esMallaDeVaini, type ZonaLibre } from '../../lib/kiosko/vaini-director';
 
 export type { ZonaLibre };
 
@@ -131,6 +133,25 @@ export function VainiEscena({ secuencia, zona, alFallar }: Props) {
     window.addEventListener('pointermove', alPuntero);
     window.addEventListener('pointerdown', alPuntero);
 
+    // Picar a Vaini: solo cuenta el toque que cae sobre él, no sobre el escenario.
+    const rayo = new Raycaster();
+    const punto = new Vector2();
+    const alPicar = (e: PointerEvent) => {
+      if (!director || !modelo || !KIOSKO_MOLESTAR) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      punto.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      rayo.setFromCamera(punto, camara);
+      const tocado = rayo.intersectObject(modelo, true).find((golpe) => golpe.object.visible);
+      // Una malla de varias partes llega como hijo del nodo con el nombre: revisar hacia arriba.
+      for (let o: Object3D | null = tocado?.object ?? null; o && o !== modelo; o = o.parent) {
+        if (esMallaDeVaini(o.name)) {
+          director.tocado();
+          return;
+        }
+      }
+    };
+    renderer.domElement.addEventListener('pointerdown', alPicar);
+
     let cuadro = 0;
     const animar = (t: number) => {
       cuadro = requestAnimationFrame(animar);
@@ -150,7 +171,7 @@ export function VainiEscena({ secuencia, zona, alFallar }: Props) {
         if (!vivo) return;
         modelo = gltf.scene;
         escena.add(modelo);
-        director = new DirectorVaini(modelo, gltf.animations, KIOSKO_VAINI_VIDA);
+        director = new DirectorVaini(modelo, gltf.animations, { vida: KIOSKO_VAINI_VIDA, molestar: KIOSKO_MOLESTAR });
         director.reproducir(secuenciaRef.current);
         // Pose de la primera acción desde el primer cuadro (sin ver todos los objetos a la vez).
         director.avanzar(0);
@@ -170,6 +191,7 @@ export function VainiEscena({ secuencia, zona, alFallar }: Props) {
       observador.disconnect();
       window.removeEventListener('pointermove', alPuntero);
       window.removeEventListener('pointerdown', alPuntero);
+      renderer.domElement.removeEventListener('pointerdown', alPicar);
       director?.detener();
       modelo?.traverse((o) => {
         const malla = o as Mesh;
