@@ -79,4 +79,27 @@ describe('VidaVaini', () => {
     const vida = new VidaVaini(new Object3D());
     expect(() => vida.actualizar(1 / 60)).not.toThrow();
   });
+  it('no se acumula cuando la pose de la acción está quieta (el mixer no la reescribe)', () => {
+    const { raiz, cuerpo, ojoL } = modelo();
+    cuerpo.scale.set(1, 1.1, 1);
+    const vida = new VidaVaini(raiz, Math.random);
+    vida.mirarA(1, 1);
+    // Diez segundos con patadas, sin que nadie vuelva a poner la pose: como una acción en pausa.
+    for (let i = 0; i < 600; i++) {
+      if (i % 90 === 0) vida.patada();
+      vida.deshacer();
+      vida.actualizar(1 / 60);
+    }
+    expect(cuerpo.scale.y).toBeGreaterThan(1.1 * 0.85);
+    expect(cuerpo.scale.y).toBeLessThan(1.1 * 1.15);
+    expect(cuerpo.scale.x).toBeGreaterThan(0.9);
+    expect(cuerpo.scale.x).toBeLessThan(1.1);
+    // El giro es chico, no crece cuadro tras cuadro.
+    expect(Math.abs(cuerpo.quaternion.w)).toBeGreaterThan(Math.cos(0.2 / 2));
+    expect(Math.abs(ojoL.position.x)).toBeLessThan(0.1);
+    vida.deshacer();
+    expect(cuerpo.scale.y).toBeCloseTo(1.1, 6);
+    expect(cuerpo.quaternion.w).toBeCloseTo(1, 6);
+    expect(ojoL.position.x).toBeCloseTo(0, 6);
+  });
 });

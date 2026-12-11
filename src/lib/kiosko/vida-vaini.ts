@@ -1,10 +1,14 @@
-import { Euler, Quaternion, type Object3D } from 'three';
+import { Euler, Quaternion, Vector3, type Object3D } from 'three';
 
 /*
  * Movimiento en código encima de las acciones del modelo, para que Vaini se sienta vivo
- * (bandera KIOSKO_VAINI_VIDA). Se aplica cada cuadro DESPUÉS de mixer.update(): el mixer pone la
- * pose de la acción y esto le suma desviaciones chicas. No reemplaza nada: el cuadro siguiente el
- * mixer vuelve a poner la pose limpia, así que nunca se acumula.
+ * (bandera KIOSKO_VAINI_VIDA). Cada cuadro: deshacer() ANTES de mixer.update() y actualizar()
+ * DESPUÉS. El mixer pone la pose de la acción y esto le suma desviaciones chicas.
+ *
+ * deshacer() es obligatorio: el mixer de three solo escribe un valor cuando cambió desde el cuadro
+ * anterior, así que en una pose quieta (una acción en pausa o con claves iguales) no vuelve a poner
+ * la pose limpia. Sin deshacer, el aplastamiento y el giro se acumularían cuadro tras cuadro y
+ * Vaini terminaría deformado (pasó al sacar el lector QR, 11 dic 2026).
  *
  * - Rebote: un resorte que aplasta y estira el cuerpo cuando cambia de acción o recibe dinero.
  * - Mirada: los ojos (y un poco el cuerpo) siguen el último toque o el puntero; si nadie toca en
@@ -87,6 +91,16 @@ export class VidaVaini {
   private parpadeoDoble = false;
   private readonly giro = new Quaternion();
   private readonly euler = new Euler();
+  // Pose del mixer antes de sumarle la vida, para deshacerla.
+  private aplicado = false;
+  private readonly base = {
+    escalaCuerpo: new Vector3(),
+    giroCuerpo: new Quaternion(),
+    posOjoL: new Vector3(),
+    posOjoR: new Vector3(),
+    escalaOjoL: new Vector3(),
+    escalaOjoR: new Vector3(),
+  };
 
   constructor(raiz: Object3D, azar: () => number = Math.random) {
     this.azar = azar;
@@ -178,10 +192,33 @@ export class VidaVaini {
     return t2 >= 0 && t2 <= d ? Math.sin((Math.PI * t2) / d) : 0;
   }
 
+  /** Regresa los huesos a la pose que dejó el mixer. Llamarlo antes de mixer.update(). */
+  deshacer(): void {
+    if (!this.huesos || !this.aplicado) return;
+    const { cuerpo, ojoL, ojoR } = this.huesos;
+    const b = this.base;
+    cuerpo.scale.copy(b.escalaCuerpo);
+    cuerpo.quaternion.copy(b.giroCuerpo);
+    ojoL.position.copy(b.posOjoL);
+    ojoR.position.copy(b.posOjoR);
+    ojoL.scale.copy(b.escalaOjoL);
+    ojoR.scale.copy(b.escalaOjoR);
+    this.aplicado = false;
+  }
+
   private aplicar(peso: number): void {
     if (!this.huesos) return;
     const { cuerpo, ojoL, ojoR } = this.huesos;
     const m = VIDA_VAINI.mirada;
+    if (this.aplicado) this.deshacer();
+    const b = this.base;
+    b.escalaCuerpo.copy(cuerpo.scale);
+    b.giroCuerpo.copy(cuerpo.quaternion);
+    b.posOjoL.copy(ojoL.position);
+    b.posOjoR.copy(ojoR.position);
+    b.escalaOjoL.copy(ojoL.scale);
+    b.escalaOjoR.copy(ojoR.scale);
+    this.aplicado = true;
 
     // Cuerpo: aplastar y estirar (rebote) más respirar. El hueso nace en la base del cuerpo, así
     // que crece hacia arriba.

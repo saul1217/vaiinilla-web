@@ -46,6 +46,33 @@ function useHorizontal(): boolean {
   return horizontal;
 }
 
+/**
+ * Qué parte del ancho de la pantalla ocupa el panel «Modo de prueba» (de la orilla izquierda a su
+ * borde derecho, con margen), para que Vaini se acomode a un lado y el panel no lo tape.
+ */
+function useBordeDemo(abierto: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  const [borde, setBorde] = useState(0);
+  useEffect(() => {
+    const panel = ref.current;
+    if (!abierto || !panel) return;
+    const medir = () => {
+      const derecha = panel.getBoundingClientRect().right;
+      setBorde(derecha > 0 ? Math.min(0.45, (derecha + 16) / Math.max(1, window.innerWidth)) : 0);
+    };
+    const cuadro = requestAnimationFrame(medir);
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    observador?.observe(panel);
+    window.addEventListener('resize', medir);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      observador?.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, [abierto]);
+  return { ref, borde: abierto ? borde : 0 };
+}
+
 function contarDepositos(estado: EstadoKiosko): string {
   const billetes = estado.depositos.filter((deposito) => deposito.tipo === 'billete').length;
   const monedas = estado.depositos.length - billetes;
@@ -64,6 +91,7 @@ export function KioskoPage() {
   const [aceptadores, setAceptadores] = useState(false);
   const [sinVaini, setSinVaini] = useState(false);
   const [demoAbierto, setDemoAbierto] = useState(true);
+  const { ref: demoRef, borde: bordeDemo } = useBordeDemo(demoAbierto);
   const [fallaSimulada, setFallaSimulada] = useState(false);
   const [servicio] = useState(crearServicioDemo);
   const [fuente] = useState(crearFuenteSimulada);
@@ -185,11 +213,13 @@ export function KioskoPage() {
 
   const secuencia = useMemo(() => secuenciaVaini(estado, escenaReposo), [estado, escenaReposo]);
   const enReposo = estado.paso === 'reposo';
-  const zona: ZonaLibre = enReposo
+  const base: ZonaLibre = enReposo
     ? { x: 0, y: 0, ancho: 1, alto: 0.8 }
     : horizontal
       ? { x: 0, y: 0, ancho: 0.58, alto: 1 }
       : { x: 0, y: 0, ancho: 1, alto: 0.54 };
+  // Con el panel de prueba abierto, Vaini se recorre a su derecha.
+  const zona: ZonaLibre = { ...base, x: bordeDemo, ancho: base.ancho - bordeDemo };
 
   const total = totalCentavos(estado);
   const saldoAntes = estado.cliente ? centavosDe(estado.cliente.saldo) : 0;
@@ -219,7 +249,7 @@ export function KioskoPage() {
       </section>
 
       {demoAbierto ? (
-        <aside className="kiosko-demo" aria-label="Modo de prueba" onPointerDown={(e) => e.stopPropagation()}>
+        <aside ref={demoRef} className="kiosko-demo" aria-label="Modo de prueba" onPointerDown={(e) => e.stopPropagation()}>
           <header>
             <strong>Modo de prueba</strong>
             <button type="button" onClick={() => setDemoAbierto(false)}>
