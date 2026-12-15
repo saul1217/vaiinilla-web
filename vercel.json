@@ -1,10 +1,6 @@
 {
   "git": {
-    "deploymentEnabled": {
-      "**": false,
-      "main": true,
-      "develop": true
-    }
+    "deploymentEnabled": false
   },
   "rewrites": [
     {
