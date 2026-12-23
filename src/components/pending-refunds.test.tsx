@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PendingRefund } from '../types/api';
 import { PendingRefunds } from './pending-refunds';
 
-const apiMock = vi.hoisted(() => ({ pendingRefunds: vi.fn(), confirmRefund: vi.fn(), operationalStatus: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ pendingRefundsPage: vi.fn(), confirmRefund: vi.fn(), operationalStatus: vi.fn() }));
 vi.mock('../lib/api', () => ({ api: apiMock }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -29,23 +29,25 @@ const refund = (over: Partial<PendingRefund> = {}): PendingRefund => ({
   ...over,
 });
 
+const page = (data: PendingRefund[], totalItems: number | null = null) => ({ data, totalItems });
+
 describe('devoluciones pendientes', () => {
   beforeEach(() => {
-    apiMock.pendingRefunds.mockReset();
+    apiMock.pendingRefundsPage.mockReset();
     apiMock.confirmRefund.mockReset();
     apiMock.operationalStatus.mockReset();
     apiMock.operationalStatus.mockResolvedValue({ sesion_caja_abierta: true });
   });
 
   it('el sobrante de una cuenta se ve como tarea de Caja con monto y método, y se confirma', async () => {
-    apiMock.pendingRefunds.mockResolvedValueOnce([refund()]).mockResolvedValue([]);
+    apiMock.pendingRefundsPage.mockResolvedValueOnce(page([refund()])).mockResolvedValue(page([]));
     apiMock.confirmRefund.mockResolvedValue(refund({ estado: 'devuelta', metodo_devolucion: 'efectivo' }));
     const user = userEvent.setup();
     render(<PendingRefunds token="t" spaceId={7} canConfirm />, { wrapper });
 
     expect(await screen.findByText('Devolver $50.00 MXN')).toBeInTheDocument();
     expect(screen.getByText(/se abonó de más a la cuenta · se pagó con efectivo/i)).toBeInTheDocument();
-    expect(apiMock.pendingRefunds).toHaveBeenCalledWith('t', 7);
+    expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t', { spaceId: 7 });
 
     await user.click(screen.getByRole('button', { name: 'Devuelto en efectivo' }));
     await waitFor(() => expect(apiMock.confirmRefund).toHaveBeenCalledWith('t', 'r1', 'efectivo'));
@@ -53,7 +55,7 @@ describe('devoluciones pendientes', () => {
   });
 
   it('lo pagado con terminal sugiere devolver en terminal; el mesero solo lo ve', async () => {
-    apiMock.pendingRefunds.mockResolvedValue([refund({ origen: 'rechazo_articulo', metodo_original: 'efectivo+terminal', monto: '35.00' })]);
+    apiMock.pendingRefundsPage.mockResolvedValue(page([refund({ origen: 'rechazo_articulo', metodo_original: 'efectivo+terminal', monto: '35.00' })]));
     render(<PendingRefunds token="t" canConfirm={false} />, { wrapper });
 
     expect(await screen.findByText('Devolver $35.00 MXN')).toBeInTheDocument();
@@ -63,7 +65,7 @@ describe('devoluciones pendientes', () => {
 
   it('con la caja cerrada no ofrece efectivo y avisa por qué', async () => {
     apiMock.operationalStatus.mockResolvedValue({ sesion_caja_abierta: false });
-    apiMock.pendingRefunds.mockResolvedValue([refund({ origen: 'cancelacion', metodo_original: 'efectivo' })]);
+    apiMock.pendingRefundsPage.mockResolvedValue(page([refund({ origen: 'cancelacion', metodo_original: 'efectivo' })]));
     render(<PendingRefunds token="t" canConfirm />, { wrapper });
 
     expect(await screen.findByText(/La caja está cerrada/)).toBeInTheDocument();
@@ -73,7 +75,7 @@ describe('devoluciones pendientes', () => {
 
   it('lo cobrado en la puerta se puede devolver en efectivo aunque la caja esté cerrada', async () => {
     apiMock.operationalStatus.mockResolvedValue({ sesion_caja_abierta: false });
-    apiMock.pendingRefunds.mockResolvedValue([refund({ origen: 'cancelacion', metodo_original: 'entrega_efectivo' })]);
+    apiMock.pendingRefundsPage.mockResolvedValue(page([refund({ origen: 'cancelacion', metodo_original: 'entrega_efectivo' })]));
     render(<PendingRefunds token="t" canConfirm />, { wrapper });
 
     expect(await screen.findByRole('button', { name: 'Devuelto en efectivo' })).toBeInTheDocument();
@@ -81,7 +83,7 @@ describe('devoluciones pendientes', () => {
   });
 
   it('con «Otro» pide escribir cómo se devolvió y lo manda como nota', async () => {
-    apiMock.pendingRefunds.mockResolvedValueOnce([refund({ origen: 'reserva_cancelada', metodo_original: 'stripe' })]).mockResolvedValue([]);
+    apiMock.pendingRefundsPage.mockResolvedValueOnce(page([refund({ origen: 'reserva_cancelada', metodo_original: 'stripe' })])).mockResolvedValue(page([]));
     apiMock.confirmRefund.mockResolvedValue(refund({ estado: 'devuelta', metodo_devolucion: 'otro' }));
     const user = userEvent.setup();
     render(<PendingRefunds token="t" canConfirm />, { wrapper });
@@ -95,5 +97,64 @@ describe('devoluciones pendientes', () => {
     await user.click(confirmButton);
 
     await waitFor(() => expect(apiMock.confirmRefund).toHaveBeenCalledWith('t', 'r1', 'otro', 'Transferencia'));
+  });
+
+  it('si el total es mayor a lo mostrado avisa cuántas hay y «Ver más» trae el resto', async () => {
+    const first = [refund({ id: 'r1' }), refund({ id: 'r2', monto: '20.00' })];
+    apiMock.pendingRefundsPage
+      .mockResolvedValueOnce(page(first, 3))
+      .mockResolvedValue(page([refund({ id: 'r3', monto: '30.00' })], 3));
+    const user = userEvent.setup();
+    render(<PendingRefunds token="t" spaceId={7} canConfirm />, { wrapper });
+
+    expect(await screen.findByText(/Hay más devoluciones pendientes \(3 en total\)/)).toBeInTheDocument();
+    expect(screen.queryByText('Devolver $30.00 MXN')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver más' }));
+
+    expect(await screen.findByText('Devolver $30.00 MXN')).toBeInTheDocument();
+    expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t', { spaceId: 7, limit: 200, offset: 2 });
+    await waitFor(() => expect(screen.queryByText(/Hay más devoluciones pendientes/)).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument();
+    // Una de las cargadas con «Ver más» también se puede confirmar.
+    apiMock.confirmRefund.mockResolvedValue(refund({ id: 'r3', estado: 'devuelta' }));
+    const buttons = screen.getAllByRole('button', { name: 'Devuelto en efectivo' });
+    await user.click(buttons[2]!);
+    await waitFor(() => expect(apiMock.confirmRefund).toHaveBeenCalledWith('t', 'r3', 'efectivo'));
+  });
+
+  it('con 200 filas exactas y sin total avisa que puede haber más y ofrece «Ver más»', async () => {
+    const full = Array.from({ length: 200 }, (_, index) => refund({ id: `r${index}` }));
+    apiMock.pendingRefundsPage.mockResolvedValue(page(full));
+    render(<PendingRefunds token="t" canConfirm />, { wrapper });
+
+    expect(await screen.findByText(/Puede haber más devoluciones pendientes/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver más' })).toBeInTheDocument();
+  });
+
+  it('si el back todavía no pagina y regresa lo mismo, sigue avisando sin duplicar filas', async () => {
+    const full = Array.from({ length: 200 }, (_, index) => refund({ id: `r${index}` }));
+    apiMock.pendingRefundsPage.mockResolvedValue(page(full));
+    const user = userEvent.setup();
+    render(<PendingRefunds token="t" canConfirm />, { wrapper });
+
+    await user.click(await screen.findByRole('button', { name: 'Ver más' }));
+    expect(await screen.findByText(/Todavía no se pueden cargar más/)).toBeInTheDocument();
+    expect(screen.getAllByText('Devolver $50.00 MXN')).toHaveLength(200);
+    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument();
+  }, 30_000);
+
+  it('una lista normal no muestra aviso ni «Ver más», y vacía no pinta la sección', async () => {
+    apiMock.pendingRefundsPage.mockResolvedValueOnce(page([refund()], 1)).mockResolvedValue(page([], 0));
+    const { container } = render(<PendingRefunds token="t" canConfirm />, { wrapper });
+
+    expect(await screen.findByText('Devolver $50.00 MXN')).toBeInTheDocument();
+    expect(screen.queryByText(/más devoluciones/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument();
+
+    apiMock.pendingRefundsPage.mockResolvedValue(page([], 0));
+    const empty = render(<PendingRefunds token="t2" canConfirm />, { wrapper });
+    await waitFor(() => expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t2', { spaceId: undefined }));
+    expect(empty.container.querySelector('section')).toBeNull();
+    expect(container).toBeTruthy();
   });
 });

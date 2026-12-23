@@ -1524,6 +1524,12 @@ export interface CatalogCategoryInput {
 export type RefundMethod = "efectivo" | "terminal" | "otro";
 
 /** Dinero que el negocio debe regresar a mano; Caja lo confirma al devolverlo. */
+/** Una página de devoluciones pendientes; `totalItems` es null si el back no manda el total. */
+export interface PendingRefundsPage {
+  data: PendingRefund[];
+  totalItems: number | null;
+}
+
 export interface PendingRefund {
   id: string;
   origen:

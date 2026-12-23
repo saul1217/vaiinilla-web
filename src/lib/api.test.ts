@@ -269,6 +269,26 @@ describe("Vaiinilla API client", () => {
     });
   });
 
+  it("devoluciones pendientes: sin total sigue regresando la lista y solo manda limit y offset si se piden", async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(`${baseUrl}/devoluciones`, ({ request }) => {
+        urls.push(new URL(request.url).search);
+        const total = urls.length === 1 ? null : 450;
+        return HttpResponse.json({
+          data: [{ id: "r1" }],
+          meta: { page: null, total_pages: null, total_items: total, cursor: null },
+          error: null,
+        });
+      }),
+    );
+
+    expect(await api.pendingRefunds("t", 7)).toEqual([{ id: "r1" }]);
+    const page = await api.pendingRefundsPage("t", { spaceId: 7, limit: 200, offset: 200 });
+    expect(page.totalItems).toBe(450);
+    expect(urls).toEqual(["?espacio_id=7", "?espacio_id=7&limit=200&offset=200"]);
+  });
+
   it("agrega una llave idempotente al crear una invitación", async () => {
     server.use(
       http.post(`${baseUrl}/personal/invitaciones`, async ({ request }) => {
