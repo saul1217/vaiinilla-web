@@ -145,7 +145,7 @@ describe('devoluciones pendientes', () => {
 
   it('una lista normal no muestra aviso ni «Ver más», y vacía no pinta la sección', async () => {
     apiMock.pendingRefundsPage.mockResolvedValueOnce(page([refund()], 1)).mockResolvedValue(page([], 0));
-    const { container } = render(<PendingRefunds token="t" canConfirm />, { wrapper });
+    render(<PendingRefunds token="t" canConfirm />, { wrapper });
 
     expect(await screen.findByText('Devolver $50.00 MXN')).toBeInTheDocument();
     expect(screen.queryByText(/más devoluciones/i)).not.toBeInTheDocument();
@@ -155,6 +155,5 @@ describe('devoluciones pendientes', () => {
     const empty = render(<PendingRefunds token="t2" canConfirm />, { wrapper });
     await waitFor(() => expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t2', { spaceId: undefined, limit: 200 }));
     expect(empty.container.querySelector('section')).toBeNull();
-    expect(container).toBeTruthy();
   });
 });

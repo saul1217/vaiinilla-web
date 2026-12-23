@@ -26,7 +26,12 @@ function methodLabel(method: string): string {
   return method.replace('+', ' y ');
 }
 
-export function PendingRefunds({
+/** Al cambiar de negocio o de espacio se empieza de cero (se descartan las filas de «Ver más»). */
+export function PendingRefunds(props: { token: string; spaceId?: number; canConfirm: boolean }) {
+  return <PendingRefundsList key={`${props.token}:${props.spaceId ?? 'all'}`} {...props} />;
+}
+
+function PendingRefundsList({
   token,
   spaceId,
   canConfirm,
@@ -64,7 +69,11 @@ export function PendingRefunds({
   // Con total, manda el total; sin total, una página llena o la última carga llena indica que hay más.
   const hasHidden =
     more.stuck ||
-    (totalItems !== null ? totalItems > list.length : more.hasMore ?? firstRows.length >= REFUNDS_PAGE_SIZE);
+    (totalItems !== null
+      ? totalItems > list.length
+      : more.rows.length > 0 && more.hasMore !== null
+        ? more.hasMore
+        : firstRows.length >= REFUNDS_PAGE_SIZE);
   const loadMore = async () => {
     setMore((current) => ({ ...current, loading: true, failed: false }));
     try {
@@ -75,7 +84,7 @@ export function PendingRefunds({
         rows: [...current.rows, ...fresh],
         hasMore: fresh.length > 0 && page.data.length >= REFUNDS_PAGE_SIZE,
         // El back no entregó nada nuevo aunque faltan: todavía no pagina.
-        stuck: fresh.length === 0,
+        stuck: fresh.length === 0 && page.totalItems === null,
         loading: false,
         failed: false,
       }));
@@ -95,11 +104,13 @@ export function PendingRefunds({
       note ? api.confirmRefund(token, refund.id, method, note) : api.confirmRefund(token, refund.id, method),
     onSuccess: async (done) => {
       setOther(null);
-      setMore((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== done.id), stuck: false }));
+      setMore((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== done.id), hasMore: null, stuck: false }));
       setNotice({ tone: 'success', text: `Devolución de ${formatMoney(done.monto)} confirmada.` });
       await queryClient.invalidateQueries({ queryKey: ['pending-refunds'] });
     },
-    onError: async (error) => {
+    onError: async (error, { refund }) => {
+      // Si ya la confirmó otra persona, deja de mostrarse también entre las de «Ver más».
+      setMore((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== refund.id), hasMore: null, stuck: false }));
       setNotice({ tone: 'error', text: errorMessage(error) });
       await queryClient.invalidateQueries({ queryKey: ['pending-refunds'] });
     },
