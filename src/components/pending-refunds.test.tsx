@@ -47,7 +47,7 @@ describe('devoluciones pendientes', () => {
 
     expect(await screen.findByText('Devolver $50.00 MXN')).toBeInTheDocument();
     expect(screen.getByText(/se abonó de más a la cuenta · se pagó con efectivo/i)).toBeInTheDocument();
-    expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t', { spaceId: 7 });
+    expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t', { spaceId: 7, limit: 200 });
 
     await user.click(screen.getByRole('button', { name: 'Devuelto en efectivo' }));
     await waitFor(() => expect(apiMock.confirmRefund).toHaveBeenCalledWith('t', 'r1', 'efectivo'));
@@ -153,7 +153,7 @@ describe('devoluciones pendientes', () => {
 
     apiMock.pendingRefundsPage.mockResolvedValue(page([], 0));
     const empty = render(<PendingRefunds token="t2" canConfirm />, { wrapper });
-    await waitFor(() => expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t2', { spaceId: undefined }));
+    await waitFor(() => expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t2', { spaceId: undefined, limit: 200 }));
     expect(empty.container.querySelector('section')).toBeNull();
     expect(container).toBeTruthy();
   });

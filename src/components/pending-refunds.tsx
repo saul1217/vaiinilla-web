@@ -44,7 +44,7 @@ export function PendingRefunds({
   const refunds = useQuery({
     queryKey: ['pending-refunds', spaceId ?? 'all'],
     enabled: Boolean(token),
-    queryFn: () => api.pendingRefundsPage(token, { spaceId }),
+    queryFn: () => api.pendingRefundsPage(token, { spaceId, limit: REFUNDS_PAGE_SIZE }),
     // Con la pestaña oculta no consulta (el valor por omisión de TanStack Query).
     refetchInterval: 10_000,
     refetchIntervalInBackground: false,
