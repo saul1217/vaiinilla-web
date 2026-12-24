@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PendingRefund } from '../types/api';
+import { VaiinillaApiError } from '../lib/api-error';
 import { PendingRefunds } from './pending-refunds';
 
 const apiMock = vi.hoisted(() => ({ pendingRefundsPage: vi.fn(), confirmRefund: vi.fn(), operationalStatus: vi.fn() }));
@@ -156,4 +157,44 @@ describe('devoluciones pendientes', () => {
     await waitFor(() => expect(apiMock.pendingRefundsPage).toHaveBeenCalledWith('t2', { spaceId: undefined, limit: 200 }));
     expect(empty.container.querySelector('section')).toBeNull();
   });
+
+  const loadedFromMore = async (status: number, code: string) => {
+    const first = [refund({ id: 'r1' }), refund({ id: 'r2', monto: '20.00' })];
+    apiMock.pendingRefundsPage.mockImplementation(async (_token: string, options: { offset?: number }) =>
+      options.offset ? page([refund({ id: 'r3', monto: '30.00' })], 3) : page(first, 3),
+    );
+    apiMock.confirmRefund.mockRejectedValue(new VaiinillaApiError(status, { code, message: 'No se pudo.' }));
+    const user = userEvent.setup();
+    const view = render(<PendingRefunds token="t" canConfirm />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Ver más' }));
+    expect(await screen.findByText('Devolver $30.00 MXN')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Devuelto en efectivo' })[2]!);
+    await waitFor(() => expect(apiMock.confirmRefund).toHaveBeenCalledWith('t', 'r3', 'efectivo'));
+    return view;
+  };
+
+  it('si una fila de «Ver más» ya la confirmaron (REFUND_ALREADY_DONE) deja de mostrarse', async () => {
+    await loadedFromMore(409, 'REFUND_ALREADY_DONE');
+    await waitFor(() => expect(screen.queryByText('Devolver $30.00 MXN')).not.toBeInTheDocument());
+  }, 30_000);
+
+  it('si falla por otra causa (VALIDATION_ERROR, 500) la fila de «Ver más» se queda', async () => {
+    await loadedFromMore(422, 'VALIDATION_ERROR');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Devuelto en efectivo' })[2]).toBeEnabled());
+    await waitFor(() => expect(apiMock.pendingRefundsPage.mock.calls.length).toBeGreaterThan(2));
+    expect(screen.getByText('Devolver $30.00 MXN')).toBeInTheDocument();
+  }, 30_000);
+
+  it('al renovarse el token no se pierde lo cargado con «Ver más»', async () => {
+    const first = [refund({ id: 'r1' })];
+    apiMock.pendingRefundsPage
+      .mockResolvedValueOnce(page(first, 2))
+      .mockResolvedValue(page([refund({ id: 'r2', monto: '20.00' })], 2));
+    const user = userEvent.setup();
+    const { rerender } = render(<PendingRefunds token="t" canConfirm />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Ver más' }));
+    expect(await screen.findByText('Devolver $20.00 MXN')).toBeInTheDocument();
+    rerender(<PendingRefunds token="t-nuevo" canConfirm />);
+    expect(screen.getByText('Devolver $20.00 MXN')).toBeInTheDocument();
+  }, 30_000);
 });

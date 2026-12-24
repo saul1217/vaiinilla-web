@@ -7,7 +7,7 @@ import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Feedback, Field } from './ui';
 import { api } from '../lib/api';
-import { errorMessage } from '../lib/api-error';
+import { errorMessage, VaiinillaApiError } from '../lib/api-error';
 import { formatMoney } from '../lib/money';
 import { refundCashBlocked, suggestedRefundMethod } from '../lib/refunds';
 import type { PendingRefund, RefundMethod } from '../types/api';
@@ -26,9 +26,9 @@ function methodLabel(method: string): string {
   return method.replace('+', ' y ');
 }
 
-/** Al cambiar de negocio o de espacio se empieza de cero (se descartan las filas de «Ver más»). */
+/** Al cambiar de espacio se empieza de cero (se descartan las filas de «Ver más»). La llave no lleva el token: se renueva solo y no debe borrar la lista. */
 export function PendingRefunds(props: { token: string; spaceId?: number; canConfirm: boolean }) {
-  return <PendingRefundsList key={`${props.token}:${props.spaceId ?? 'all'}`} {...props} />;
+  return <PendingRefundsList key={props.spaceId ?? 'all'} {...props} />;
 }
 
 function PendingRefundsList({
@@ -109,8 +109,10 @@ function PendingRefundsList({
       await queryClient.invalidateQueries({ queryKey: ['pending-refunds'] });
     },
     onError: async (error, { refund }) => {
-      // Si ya la confirmó otra persona, deja de mostrarse también entre las de «Ver más».
-      setMore((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== refund.id), hasMore: null, stuck: false }));
+      // Solo si ya no existe o ya la confirmó otra persona (REFUND_ALREADY_DONE o REFUND_NOT_FOUND) deja de mostrarse entre las de «Ver más».
+      if (error instanceof VaiinillaApiError && (error.code === 'REFUND_ALREADY_DONE' || error.code === 'REFUND_NOT_FOUND')) {
+        setMore((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== refund.id), hasMore: null, stuck: false }));
+      }
       setNotice({ tone: 'error', text: errorMessage(error) });
       await queryClient.invalidateQueries({ queryKey: ['pending-refunds'] });
     },
