@@ -24,7 +24,7 @@ vi.mock('../lib/api', async (importOriginal) => {
   return { ...actual, api: { ...actual.api, villoOwnerAccess: vi.fn() } };
 });
 vi.mock('../context/auth-context', () => ({
-  useAuth: vi.fn(() => ({ user: currentUser, ready: true, configured: true, signOut: vi.fn(() => { currentUser = null; return Promise.resolve(); }) })),
+  useAuth: vi.fn(() => ({ user: currentUser, ready: true, configured: true, reconsent: null, acceptReconsent: vi.fn(), signOut: vi.fn(() => { currentUser = null; return Promise.resolve(); }) })),
 }));
 vi.mock('../context/session-context', () => ({
   useSessions: vi.fn(() => ({ platform: { token: 'fixture' }, clearAll })),
@@ -48,6 +48,8 @@ beforeEach(() => {
     user: currentUser as unknown as ReturnType<typeof useAuth>['user'],
     ready: true,
     configured: true,
+    reconsent: null,
+    acceptReconsent: vi.fn(),
     signOut: vi.fn(() => { currentUser = null; return Promise.resolve(); }),
   }));
   vi.mocked(passwordSignIn).mockImplementation(() => {

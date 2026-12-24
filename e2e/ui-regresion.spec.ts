@@ -7,6 +7,7 @@ import { installStaffR2Mocks } from './fixtures/staff-r2';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { LOCAL_BASE_URL } from './base-url';
+import { aceptarTerminosSiHaceFalta, esperarAccesos } from './reconsentimiento';
 
 function loadEnv(): Record<string, string> {
   try {
@@ -68,8 +69,10 @@ async function login(page: Page, email: string, password: string) {
   await page.goto('/acceso');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
+  const accesos = esperarAccesos(page);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/accesos$|\/app/);
+  await aceptarTerminosSiHaceFalta(page, accesos);
   if (page.url().endsWith('/accesos')) {
     await page.locator('button.access-card:not(.access-card--skeleton)').first().click();
   }

@@ -23,7 +23,7 @@ Todos los puertos son al azar. Al terminar mata los procesos y borra la base (`E
 la conserva para depurar). Los logs de cada servicio quedan en `test-results/e2e-real-logs/`.
 
 ```bash
-git clone https://github.com/saul1217/vaiinilla_back ../vaiinilla_back
+git clone https://github.com/InnovaPro-mx/vaiinilla_back ../vaiinilla_back
 (cd ../vaiinilla_back && git checkout <sha del PR #257> && npm ci)
 npx playwright install chromium
 E2E_BACK_DIR=../vaiinilla_back npm run e2e:real
