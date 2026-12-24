@@ -160,9 +160,9 @@ describe('devoluciones pendientes', () => {
 
   const loadedFromMore = async (status: number, code: string) => {
     const first = [refund({ id: 'r1' }), refund({ id: 'r2', monto: '20.00' })];
-    apiMock.pendingRefundsPage.mockImplementation(async (_token: string, options: { offset?: number }) =>
+    apiMock.pendingRefundsPage.mockImplementation((_token: string, options: { offset?: number }) => Promise.resolve(
       options.offset ? page([refund({ id: 'r3', monto: '30.00' })], 3) : page(first, 3),
-    );
+    ));
     apiMock.confirmRefund.mockRejectedValue(new VaiinillaApiError(status, { code, message: 'No se pudo.' }));
     const user = userEvent.setup();
     const view = render(<PendingRefunds token="t" canConfirm />, { wrapper });
