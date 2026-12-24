@@ -7,7 +7,7 @@
  * billetes y las monedas se simulan con el panel de prueba (ver src/lib/kiosko/servicio.ts y
  * src/lib/kiosko/depositos.ts para dónde entran el back y el ESP32).
  */
-export const KIOSKO_ENABLED = true;
+export const KIOSKO_ENABLED = false;
 
 /**
  * Paso «¿Cómo deseas recargar?» con Efectivo y Tarjeta. Apagado: la recarga va directo a
