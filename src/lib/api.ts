@@ -91,6 +91,7 @@ import type {
   TenantCardPayments,
   ItemRejectionResult,
   PendingRefund,
+  PendingRefundsPage,
   RefundMethod,
   StoreImageKind,
   StoreAssistantFile,
@@ -1437,13 +1438,34 @@ export const api = {
     token: string,
     spaceId?: number,
   ): Promise<PendingRefund[]> {
-    const query = spaceId ? `?espacio_id=${spaceId}` : "";
-    return (
-      await request<PendingRefund[]>(`/devoluciones${query}`, {
-        token,
-        cache: "no-store",
-      })
-    ).data;
+    return (await api.pendingRefundsPage(token, { spaceId })).data;
+  },
+
+  /**
+   * Igual que `pendingRefunds`, pero también regresa `meta.total_items` (null si el
+   * back no lo manda). `limit` y `offset` solo se mandan si se piden: el back viejo
+   * regresa hasta 200 filas y los ignora.
+   */
+  async pendingRefundsPage(
+    token: string,
+    options: { spaceId?: number; limit?: number; offset?: number } = {},
+  ): Promise<PendingRefundsPage> {
+    const response = await request<PendingRefund[]>(
+      `/devoluciones${params({
+        espacio_id: options.spaceId || undefined,
+        limit: options.limit,
+        offset: options.offset,
+      })}`,
+      { token, cache: "no-store" },
+    );
+    const total = Number(response.meta?.total_items);
+    return {
+      data: response.data,
+      totalItems:
+        response.meta?.total_items == null || !Number.isFinite(total)
+          ? null
+          : total,
+    };
   },
 
   /** Caja confirma que ya devolvió el dinero; en efectivo sale del cajón. */
