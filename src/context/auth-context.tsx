@@ -41,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = observeAuth((nextUser) => {
       if (nextUser && !hasBrowserSession()) {
         setUser(null);
+        api.forgetAccesses();
         void firebaseSignOut().finally(() => {
           if (active) setReady(true);
         });
@@ -48,7 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setUser(nextUser);
       setReady(true);
-      if (!nextUser) setReconsent(null);
+      if (!nextUser) {
+        api.forgetAccesses();
+        setReconsent(null);
+      }
     });
     return () => {
       active = false;
@@ -62,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user) return;
       try {
         const token = await user.getIdToken();
-        const { reconsentimiento } = await api.accessStatus(token);
+        const { reconsentimiento } = await api.accessStatus(token, user.uid);
         if (active) setReconsent(reconsentimiento.requerido ? reconsentimiento : null);
       } catch {
         // Sin respuesta no se bloquea el panel: se vuelve a preguntar al volver a entrar.
@@ -82,7 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       terminos_version: reconsent.terminos_version,
       privacidad_version: reconsent.privacidad_version,
     });
-    const { reconsentimiento } = await api.accessStatus(token);
+    // Aquí sí se vuelve a preguntar: la lectura compartida es anterior al consentimiento.
+    const { reconsentimiento } = await api.accessStatus(token, user.uid, { fresco: true });
     setReconsent(reconsentimiento.requerido ? reconsentimiento : null);
   }, [reconsent, user]);
 
