@@ -21,3 +21,7 @@ d6d5082e9c8a8ca48c23399fabe63b3a0d7172af:src/lib/api.test.ts:generic-api-key:102
 404d87434c8cf0b01381c09257a7bfced7c2be40:src/lib/api.test.ts:generic-api-key:1028
 # UUID inventada ('...-112233445566') de la llave idempotente en la rama de web#164 (bot/84); no es una credencial.
 84f6a0ecfe198425c118d407e6be183a700c4ebf:src/lib/api.test.ts:generic-api-key:50
+# Llave pública del DSN de Sentry (vaiinilla-web) en el report-uri de la CSP de vercel.json. Es
+# pública por diseño (también va en el bundle del navegador): solo permite mandar eventos.
+5c99ef3b8dbde06dc2ad71567e63061db0ef5ff7:vercel.json:generic-api-key:23
+0b0f4f5fb6fd059c5b1888cb3ab1b495c9fa192e:vercel.json:generic-api-key:23
