@@ -450,7 +450,8 @@ describe('cuenta del espacio', () => {
     });
     const written: string[] = [];
     const fakeDoc = { write: (html: string) => written.push(html), open: vi.fn(), close: vi.fn() };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false } as unknown as Window);
+    const print = vi.fn();
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false, focus: vi.fn(), print } as unknown as Window);
     render(<SpaceAccountPanel token="t" spaceId={7} availability={undefined} businessName="USAGI" />, { wrapper: TestProvider });
 
     await user.click(await screen.findByRole('button', { name: /Imprimir cuenta/ }));
@@ -477,6 +478,9 @@ describe('cuenta del espacio', () => {
     expect(html).not.toContain('Subtotal David R.');
     expect(html).not.toContain('Subtotal Miguel');
     expect(html).not.toMatch(/<(?:button|nav|a)(?:\s|>)/i);
+    // La CSP del panel no deja correr scripts en línea en la ventana: se imprime desde el panel.
+    expect(html).not.toContain('<script');
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     openSpy.mockRestore();
   });
 
@@ -497,7 +501,7 @@ describe('cuenta del espacio', () => {
     });
     const written: string[] = [];
     const fakeDoc = { write: (html: string) => written.push(html), open: vi.fn(), close: vi.fn() };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false } as unknown as Window);
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false, focus: vi.fn(), print: vi.fn() } as unknown as Window);
     render(<SpaceAccountPanel token="t" spaceId={7} availability={undefined} />, { wrapper: TestProvider });
 
     const kikinGroup = await screen.findByText('KIKIN');
@@ -534,7 +538,7 @@ describe('cuenta del espacio', () => {
     });
     const written: string[] = [];
     const fakeDoc = { write: (html: string) => written.push(html), open: vi.fn(), close: vi.fn() };
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false } as unknown as Window);
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ document: fakeDoc, closed: false, focus: vi.fn(), print: vi.fn() } as unknown as Window);
     render(<SpaceAccountPanel token="t" spaceId={7} availability={undefined} />, { wrapper: TestProvider });
 
     await user.click(await screen.findByRole('button', { name: /Imprimir cuenta/ }));

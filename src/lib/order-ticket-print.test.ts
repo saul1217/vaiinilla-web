@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { OrderDetail } from '../types/api';
-import { buildOrderTicketHtml } from './order-ticket-print';
+import { buildOrderTicketHtml, printOrderTicket } from './order-ticket-print';
 
 const order: OrderDetail = {
   id: 'order-1', folio: 14, fecha_operativa: '2026-10-07', estado: 'listo', metodo_pago: 'efectivo',
@@ -46,5 +46,16 @@ describe('ticket individual de Caja', () => {
     expect(html).toContain('$12,450.00');
     expect(html).toContain('Método: Tarjeta');
     expect(html).not.toMatch(/word-break:\s*break-all/);
+  });
+
+  it('no mete scripts en el ticket e imprime desde el panel (la ventana hereda la CSP)', () => {
+    expect(buildOrderTicketHtml(order, 'USAGI')).not.toContain('<script');
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    const popup = { document: doc, focus: vi.fn(), print: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    printOrderTicket(order, 'USAGI');
+    expect(doc.close).toHaveBeenCalled();
+    expect(popup.print).toHaveBeenCalledTimes(1);
+    openSpy.mockRestore();
   });
 });
