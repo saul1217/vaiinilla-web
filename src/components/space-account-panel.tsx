@@ -64,6 +64,9 @@ function printAccount(detail: SpaceSessionDetail, token: string, businessName?: 
     win.document.open();
     win.document.write(buildSpaceAccountPrintHtml(detail, businessName, new Map(results)));
     win.document.close();
+    // Sin <script> en la cuenta: la ventana hereda la CSP del panel, que no permite scripts en línea.
+    win.focus();
+    win.print();
   };
   void loadOrderDetails();
   return true;

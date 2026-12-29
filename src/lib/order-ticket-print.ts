@@ -54,7 +54,7 @@ ul{list-style:none;padding:0;margin:0}.product-row{display:flex;justify-content:
 <section class="meta"><p class="folio">Folio #${order.folio}</p><p class="timestamp">${escapeHtml(formatTicketDate(order.creado_en))}</p><p class="customer">${escapeHtml((order.usuario?.nombre ?? 'Cliente').toLocaleUpperCase('es-MX'))}</p></section>
 <ul>${items}</ul><section class="totals"><p class="total"><span>TOTAL</span><span class="amount">${formatTicketAmount(order.total)}</span></p>
 <p class="paid"><span>PAGADO</span><span class="amount">${formatTicketAmount(order.monto_pagado ?? order.total)}</span></p><p class="method">Método: ${escapeHtml(paymentMethodLabel(order.metodo_pago))}</p></section>
-<script>window.addEventListener('load',()=>{window.focus();window.print()})</script></body></html>`;
+</body></html>`;
 }
 
 export function printOrderTicket(order: OrderDetail, establishmentName: string): void {
@@ -63,4 +63,8 @@ export function printOrderTicket(order: OrderDetail, establishmentName: string):
   popup.document.open();
   popup.document.write(buildOrderTicketHtml(order, establishmentName));
   popup.document.close();
+  // Se imprime desde aquí y no con un <script> dentro del ticket: la ventana hereda la CSP del panel,
+  // que no permite scripts en línea.
+  popup.focus();
+  popup.print();
 }

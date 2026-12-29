@@ -92,5 +92,5 @@ export function buildSpaceAccountPrintHtml(
 <header class="receipt-header"><h1>${escapeHtml(establishment)}</h1><p class="space-name">${escapeHtml(detail.espacio.nombre)}</p>${sessionStarted ? `<p class="session-meta">Sesión · ${escapeHtml(sessionStarted)}</p>` : ''}</header>
 <div class="receipt-groups">${rows || '<p class="empty-note">Sin pedidos registrados.</p>'}</div>
 <footer class="receipt-footer"><div class="total-row"><span>TOTAL</span><span class="amount">${money(account.total)}</span></div><div class="balance-row"><span>PAGADO</span><span class="amount">${money(account.pagado)}</span></div><div class="balance-row"><span>POR PAGAR</span><span class="amount">${money(account.pendiente)}</span></div></footer>
-</main><script>window.onload=function(){window.print()}</script></body></html>`;
+</main></body></html>`;
 }
