@@ -102,7 +102,7 @@ describe('SessionProvider para trabajadores', () => {
     );
 
     expect(await screen.findByText('jwt-ventana-2')).toBeVisible();
-    await waitFor(() => expect(mocks.listAccesses).toHaveBeenCalledWith('firebase-token'));
+    await waitFor(() => expect(mocks.listAccesses).toHaveBeenCalledWith('firebase-token', 'firebase-uid-1'));
     expect(mocks.createTenantContext).toHaveBeenLastCalledWith(
       'firebase-token',
       access.membresia_id,

@@ -265,9 +265,69 @@ export class MixedPaymentPendingError extends Error {
   }
 }
 
+type LecturaAccesos = {
+  accesses: SessionAccess[];
+  reconsentimiento: Reconsentimiento;
+};
+
+/** Cuánto se reutiliza una lectura de accesos ya terminada, para las que llegan en la misma carga. */
+const ACCESOS_COMPARTIDOS_MS = 5_000;
+
+/** Cuánto se comparte una lectura que sigue en vuelo antes de pedirla de nuevo. */
+const ESPERA_MAXIMA_ACCESOS_MS = 30_000;
+
+/** Una sola lectura compartida, de un solo usuario: otro `uid` o `olvidarAccesos()` la descartan. */
+let accesosCompartidos:
+  | { uid: string; promesa: Promise<LecturaAccesos>; vence: number }
+  | null = null;
+
+function olvidarAccesos(): void {
+  accesosCompartidos = null;
+}
+
+/**
+ * Con `uid`, las lecturas de la misma carga comparten una sola petición (en vuelo y unos
+ * segundos después). Sin `uid` siempre se consulta, como el selector de accesos.
+ */
+function leerAccesosCompartido(
+  firebaseToken: string,
+  uid?: string,
+  opciones: { fresco?: boolean } = {},
+): Promise<LecturaAccesos> {
+  if (!uid) return leerAccesos(firebaseToken);
+  const actual = accesosCompartidos;
+  if (
+    !opciones.fresco &&
+    actual &&
+    actual.uid === uid &&
+    actual.vence > Date.now()
+  ) {
+    return actual.promesa;
+  }
+  const entrada = {
+    uid,
+    // Una petición colgada no se comparte para siempre: pasado el plazo se vuelve a pedir.
+    vence: Date.now() + ESPERA_MAXIMA_ACCESOS_MS,
+    promesa: leerAccesos(firebaseToken).then(
+      (lectura) => {
+        if (accesosCompartidos === entrada) {
+          entrada.vence = Date.now() + ACCESOS_COMPARTIDOS_MS;
+        }
+        return lectura;
+      },
+      (error: unknown) => {
+        if (accesosCompartidos === entrada) accesosCompartidos = null;
+        throw error;
+      },
+    ),
+  };
+  accesosCompartidos = entrada;
+  return entrada.promesa;
+}
+
 async function leerAccesos(
   firebaseToken: string,
-): Promise<{ accesses: SessionAccess[]; reconsentimiento: Reconsentimiento }> {
+): Promise<LecturaAccesos> {
   const respuesta = await request<SessionAccess[]>("/sesiones/accesos", {
     token: firebaseToken,
     cache: "no-store",
@@ -542,15 +602,19 @@ export const api = {
     ).data;
   },
 
-  async listAccesses(firebaseToken: string): Promise<SessionAccess[]> {
-    return (await leerAccesos(firebaseToken)).accesses;
+  /** Con `uid` comparte la lectura con `accessStatus` de la misma carga; sin `uid` siempre consulta. */
+  async listAccesses(firebaseToken: string, uid?: string): Promise<SessionAccess[]> {
+    return (await leerAccesosCompartido(firebaseToken, uid)).accesses;
   },
+
+  /** Descarta la lectura compartida: al cambiar de usuario o cerrar sesión. */
+  forgetAccesses: olvidarAccesos,
 
   /**
    * Los accesos y si la cuenta tiene que aceptar otra vez los términos: una versión legal nueva
    * también alcanza a quien ya tenía cuenta, así que `requerido` se decide en el servidor.
    */
-  accessStatus: leerAccesos,
+  accessStatus: leerAccesosCompartido,
 
   async createTenantContext(
     firebaseToken: string,

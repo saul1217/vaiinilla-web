@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { api } from "./api";
 import { VaiinillaApiError } from "./api-error";
 import type { StaffOrderInput } from "../types/api";
@@ -266,6 +266,90 @@ describe("Vaiinilla API client", () => {
       requerido: true,
       terminos_version: "2026-10",
       privacidad_version: "2026-10",
+    });
+  });
+
+  describe("lectura compartida de accesos", () => {
+    const accesosVacios = () =>
+      HttpResponse.json({
+        data: [],
+        meta: { reconsentimiento: { requerido: false, terminos_version: "1", privacidad_version: "1" } },
+        error: null,
+      });
+
+    function contarLlamadas() {
+      const conteo = { llamadas: 0 };
+      server.use(
+        http.get(`${baseUrl}/sesiones/accesos`, () => {
+          conteo.llamadas += 1;
+          return accesosVacios();
+        }),
+      );
+      return conteo;
+    }
+
+    afterEach(() => {
+      api.forgetAccesses();
+      vi.useRealTimers();
+    });
+
+    it("hace una sola petición para accessStatus y listAccesses del mismo usuario", async () => {
+      const conteo = contarLlamadas();
+      await Promise.all([
+        api.accessStatus("token", "uid-1"),
+        api.listAccesses("token", "uid-1"),
+      ]);
+      await api.listAccesses("token", "uid-1");
+      expect(conteo.llamadas).toBe(1);
+    });
+
+    it("sin uid siempre consulta", async () => {
+      const conteo = contarLlamadas();
+      await api.listAccesses("token");
+      await api.listAccesses("token");
+      expect(conteo.llamadas).toBe(2);
+    });
+
+    it("otro usuario o cerrar sesión piden de nuevo", async () => {
+      const conteo = contarLlamadas();
+      await api.listAccesses("token-1", "uid-1");
+      await api.listAccesses("token-2", "uid-2");
+      expect(conteo.llamadas).toBe(2);
+      api.forgetAccesses();
+      await api.listAccesses("token-2", "uid-2");
+      expect(conteo.llamadas).toBe(3);
+    });
+
+    it("`fresco` vuelve a preguntar y deja esa lectura para las siguientes", async () => {
+      const conteo = contarLlamadas();
+      await api.accessStatus("token", "uid-1");
+      await api.accessStatus("token", "uid-1", { fresco: true });
+      await api.listAccesses("token", "uid-1");
+      expect(conteo.llamadas).toBe(2);
+    });
+
+    it("pasado el tiempo corto vuelve a consultar", async () => {
+      const conteo = contarLlamadas();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      await api.listAccesses("token", "uid-1");
+      vi.setSystemTime(Date.now() + 6_000);
+      await api.listAccesses("token", "uid-1");
+      expect(conteo.llamadas).toBe(2);
+    });
+
+    it("un error no se queda guardado", async () => {
+      let llamadas = 0;
+      server.use(
+        http.get(`${baseUrl}/sesiones/accesos`, () => {
+          llamadas += 1;
+          return llamadas === 1
+            ? HttpResponse.json({ data: null, meta: {}, error: { code: "ERROR", message: "x" } }, { status: 500 })
+            : accesosVacios();
+        }),
+      );
+      await expect(api.listAccesses("token", "uid-1")).rejects.toBeInstanceOf(VaiinillaApiError);
+      await expect(api.listAccesses("token", "uid-1")).resolves.toEqual([]);
+      expect(llamadas).toBe(2);
     });
   });
 
