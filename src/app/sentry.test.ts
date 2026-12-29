@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ErrorEvent } from '@sentry/react';
-import { beforeBreadcrumb, beforeSend, scrubUrl } from './sentry';
+import { beforeBreadcrumb, beforeSend, beforeSendTransaction, redactQueryString, scrubUrl } from './sentry';
 
 describe('sentry scrubbing', () => {
   it('limpia token y nuevo de las URLs', () => {
@@ -252,5 +252,41 @@ describe('sentry: parámetro de búsqueda q (nombre o matrícula de un menor)', 
   it('no tapa una clave q dentro de objetos JSON que no son query', () => {
     const b = beforeBreadcrumb({ category: 'ui', data: { q: 'texto', otra: 1 } });
     expect(b?.data).toEqual({ q: 'texto', otra: 1 });
+  });
+});
+
+describe('sentry: oobCode de Firebase y transacciones (VSEC-15)', () => {
+  const OOB = 'oob-prueba-AbC123_xyz';
+
+  it('tapa oobCode en URLs, query_string y claves JSON', () => {
+    expect(scrubUrl(`https://app.vaiinilla.app/recuperar?mode=resetPassword&oobCode=${OOB}&lang=es`))
+      .toBe('https://app.vaiinilla.app/recuperar?mode=resetPassword&oobCode=[Filtered]&lang=es');
+    expect(redactQueryString(`mode=verifyEmail&oobCode=${OOB}`)).toBe('mode=verifyEmail&oobCode=[Filtered]');
+    expect(JSON.stringify(redactQueryString({ oobCode: OOB, mode: 'resetPassword' }))).not.toContain(OOB);
+    const out = beforeSend({ extra: { firebase: { oobCode: OOB } } } as unknown as ErrorEvent);
+    expect(JSON.stringify(out)).not.toContain(OOB);
+  });
+
+  it('limpia la transacción: nombre, request, spans, contextos y breadcrumbs', () => {
+    const url = `https://app.vaiinilla.app/verificar-correo?oobCode=${OOB}`;
+    const event = {
+      type: 'transaction',
+      transaction: `/verificar-correo?oobCode=${OOB}`,
+      user: { email: 'persona@correo.mx', id: '1' },
+      request: { url, query_string: `oobCode=${OOB}`, headers: { Authorization: 'Bearer q', Referer: url } },
+      contexts: { trace: { data: { 'url.full': url } } },
+      spans: [
+        { description: `GET https://api.vaiinilla.app/v1/x?token=${OOB}`, data: { 'http.url': `https://api.vaiinilla.app/v1/x?token=${OOB}`, 'http.query': `?oobCode=${OOB}` } },
+        { description: 'pageload', data: { 'url.full': url, otro: 'se queda' } },
+      ],
+      breadcrumbs: [{ category: 'navigation', data: { from: '/', to: `/recuperar?oobCode=${OOB}` } }],
+      tags: { url },
+    };
+    const out = beforeSendTransaction(event as unknown as Parameters<typeof beforeSendTransaction>[0]);
+    expect(JSON.stringify(out)).not.toContain(OOB);
+    expect(out.user).toBeUndefined();
+    expect(out.request?.headers).not.toHaveProperty('Authorization');
+    expect(out.transaction).toBe('/verificar-correo?oobCode=[Filtered]');
+    expect((out.spans?.[1]?.data as Record<string, unknown>).otro).toBe('se queda');
   });
 });

@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react';
 
-const SENSITIVE_PARAMS = /([?&#;](?:token|nuevo|access_token|id_token|refresh_token|apiKey|key|email|code)=)[^&#\s"']*/gi;
+/** `oobCode` es el código de un solo uso de Firebase para restablecer la contraseña o verificar el correo. */
+const SENSITIVE_PARAMS = /([?&#;](?:token|nuevo|access_token|id_token|refresh_token|apiKey|key|email|code|oobCode)=)[^&#\s"']*/gi;
 /**
  * `?q=` de búsquedas (p. ej. /solicitudes-tutela/tutores?q=...) puede traer el nombre o la matrícula de un
  * menor. Se tapa hasta el siguiente `&` o `#` (o comilla o salto de línea), incluidos espacios sin codificar.
@@ -34,6 +35,7 @@ const SENSITIVE_KEYS = new Set([
   'password',
   'secret',
   'cookie',
+  'oobcode',
 ]);
 /** JWT dentro de un texto: el encabezado en base64url de `{"` siempre empieza con eyJ. */
 const JWT_IN_TEXT = /eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
@@ -177,6 +179,47 @@ export function beforeSend(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
   return event;
 }
 
+type TransactionEvent = Parameters<NonNullable<Sentry.BrowserOptions['beforeSendTransaction']>>[0];
+
+/** Claves de un span que traen la URL o la ruta de la petición (o de la página). */
+const SPAN_URL_KEYS = ['url', 'http.url', 'url.full', 'http.query', 'url.query', 'http.target', 'url.path'];
+
+/**
+ * Las transacciones (trazas de rendimiento) llevan la URL de la página y de cada fetch: con
+ * `?oobCode=` o `?token=` se filtraría el código. Se limpian con las mismas reglas que los errores.
+ */
+export function beforeSendTransaction(event: TransactionEvent): TransactionEvent {
+  if (event.request) {
+    if (event.request.url) event.request.url = scrubUrl(event.request.url);
+    if (event.request.query_string) {
+      event.request.query_string = redactQueryString(event.request.query_string);
+    }
+    delete event.request.cookies;
+    delete event.request.data;
+    scrubHeaders(event.request.headers);
+  }
+  delete event.user;
+  if (event.transaction) event.transaction = scrubUrl(event.transaction);
+  event.spans?.forEach((span) => {
+    if (span.description) span.description = redactString(span.description);
+    const data = span.data;
+    if (data) {
+      for (const key of SPAN_URL_KEYS) {
+        if (typeof data[key] === 'string') data[key] = redactString(data[key]);
+      }
+      redactDeep(data);
+    }
+  });
+  redactDeep(event.extra);
+  redactDeep(event.contexts);
+  redactDeep(event.tags);
+  event.breadcrumbs?.forEach((b) => {
+    if (b.message) b.message = redactString(b.message);
+    redactDeep(b.data);
+  });
+  return event;
+}
+
 export function beforeBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb | null {
   if (breadcrumb.message) breadcrumb.message = redactString(breadcrumb.message);
   redactDeep(breadcrumb.data);
@@ -193,6 +236,7 @@ export function initSentry(dsn: string) {
     replaysOnErrorSampleRate: 0.5,
     integrations: [Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true })],
     beforeSend,
+    beforeSendTransaction,
     beforeBreadcrumb,
   });
 }
