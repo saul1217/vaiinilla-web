@@ -159,7 +159,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       try {
         const firebaseToken = await user.getIdToken();
-        const accesses = await api.listAccesses(firebaseToken);
+        const accesses = await api.listAccesses(firebaseToken, uid);
         const access = accesses.find(
           (candidate) => candidate.membresia_id === membershipId && webRoles.has(candidate.rol),
         );
