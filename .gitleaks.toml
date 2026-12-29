@@ -1,0 +1,7 @@
+# Reglas por defecto de gitleaks más una sola excepción.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Llave pública del DSN de Sentry (vaiinilla-web) en el report-uri de la CSP de vercel.json: va también en el bundle del navegador y solo permite mandar eventos."
+regexes = ['''^993fe26c2d7e18537ff96c7c054ef90c$''']
