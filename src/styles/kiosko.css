@@ -1,0 +1,312 @@
+/*
+ * Pantalla del kiosko de recarga (/kiosko). Pensada para tablet o monitor táctil a pantalla
+ * completa, vertical u horizontal: Vaini ocupa la zona libre y el panel va a la derecha
+ * (horizontal) o abajo (vertical). En reposo el panel es una barra abajo.
+ */
+.kiosko {
+  --k-crema: #f4f0e4;
+  --k-tinta: #16150f;
+  --k-lima: #b4e04d;
+  --k-lima-oscura: #668c16;
+  --k-coral: #e0604d;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--k-crema);
+  color: var(--k-tinta);
+  font-family: Roboto, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kiosko-escena,
+.kiosko-vaini {
+  position: absolute;
+  inset: 0;
+}
+
+.kiosko-vaini-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kiosko-vaini-cargando,
+.kiosko-sin-vaini {
+  position: absolute;
+  inset: 0 0 20% 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.1rem, 2.5vmin, 1.6rem);
+  font-weight: 600;
+  color: var(--k-lima-oscura);
+}
+
+.kiosko-sin-vaini {
+  font-size: clamp(2.5rem, 9vmin, 6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Panel del paso */
+.kiosko-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 4vmin, 3rem);
+  background: rgb(255 255 255 / 0.9);
+  backdrop-filter: blur(6px);
+  transition:
+    inset 0.45s ease,
+    border-radius 0.45s ease;
+}
+
+.kiosko--horizontal .kiosko-panel {
+  inset: 2.5vmin 2.5vmin 2.5vmin 59%;
+  border-radius: 2rem;
+  box-shadow: 0 12px 40px rgb(22 21 15 / 0.12);
+}
+
+.kiosko--vertical .kiosko-panel {
+  inset: 55% 0 0 0;
+  border-radius: 2rem 2rem 0 0;
+  box-shadow: 0 -10px 40px rgb(22 21 15 / 0.12);
+}
+
+.kiosko--reposo .kiosko-panel,
+.kiosko--reposo.kiosko--horizontal .kiosko-panel,
+.kiosko--reposo.kiosko--vertical .kiosko-panel {
+  inset: auto 0 0 0;
+  height: 20%;
+  border-radius: 2rem 2rem 0 0;
+  background: rgb(255 255 255 / 0.82);
+}
+
+.kiosko-paso {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 2vmin, 1.25rem);
+  animation: kiosko-entrar 0.35s ease both;
+}
+
+.kiosko-paso--reposo {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 4vmin, 3rem);
+}
+
+@keyframes kiosko-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.kiosko h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vmin, 3.4rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.kiosko-sub {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.8vmin, 1.7rem);
+  font-weight: 500;
+}
+
+.kiosko-detalle {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vmin, 1.4rem);
+  color: rgb(22 21 15 / 0.65);
+}
+
+.kiosko-nota {
+  margin: 0;
+  font-size: clamp(0.9rem, 2vmin, 1.15rem);
+  color: rgb(22 21 15 / 0.6);
+}
+
+.kiosko-total {
+  margin: 0;
+  font-size: clamp(3rem, 11vmin, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--k-lima-oscura);
+}
+
+.kiosko-aviso {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #fde7e3;
+  color: #8a2a1c;
+  font-size: clamp(1rem, 2.4vmin, 1.3rem);
+  font-weight: 600;
+}
+
+.kiosko-aviso--suave {
+  background: #eef6dc;
+  color: var(--k-lima-oscura);
+}
+
+.kiosko-opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.75rem, 2vmin, 1.25rem);
+}
+
+.kiosko-opciones--montos {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.kiosko-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.6rem, 2vmin, 1rem);
+  margin-top: clamp(0.25rem, 1vmin, 0.75rem);
+}
+
+.kiosko-boton {
+  min-height: clamp(3.5rem, 9vmin, 5.5rem);
+  padding: 0 clamp(1.25rem, 4vmin, 2.5rem);
+  border: 0;
+  border-radius: 999px;
+  background: var(--k-tinta);
+  color: #fff;
+  font: inherit;
+  font-size: clamp(1.15rem, 3vmin, 1.8rem);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    opacity 0.2s ease;
+}
+
+.kiosko-boton:active {
+  transform: scale(0.97);
+}
+
+.kiosko-boton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kiosko-boton--grande {
+  min-height: clamp(4.25rem, 11vmin, 6.5rem);
+  background: var(--k-lima);
+  color: var(--k-tinta);
+  font-size: clamp(1.3rem, 3.6vmin, 2.2rem);
+}
+
+.kiosko-boton--quieto {
+  background: transparent;
+  color: var(--k-tinta);
+  box-shadow: inset 0 0 0 2px rgb(22 21 15 / 0.2);
+}
+
+.kiosko-paso--error h1 {
+  color: #8a2a1c;
+}
+
+/* Panel de prueba: simula el lector, los billetes y las monedas. No va en el kiosko real. */
+.kiosko-demo {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 5;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background: rgb(22 21 15 / 0.88);
+  color: #fff;
+  font-size: 0.85rem;
+  user-select: auto;
+}
+
+.kiosko-demo header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kiosko-demo button,
+.kiosko-demo-pestana {
+  padding: 0.4rem 0.65rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kiosko-demo button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kiosko-demo-moneda {
+  border-radius: 999px !important;
+}
+
+.kiosko-demo-titulo {
+  margin: 0.75rem 0 0.35rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.75);
+}
+
+.kiosko-demo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.kiosko-demo-abierto,
+.kiosko-demo-cerrado {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.kiosko-demo-abierto {
+  background: var(--k-lima);
+  color: var(--k-tinta);
+}
+
+.kiosko-demo-cerrado {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.kiosko-demo-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.kiosko-demo-pestana {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 5;
+  background: rgb(22 21 15 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosko-paso {
+    animation: none;
+  }
+}

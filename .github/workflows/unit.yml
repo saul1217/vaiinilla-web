@@ -1,8 +1,9 @@
 name: Unit
 on:
   pull_request:
-  push:
-    branches: [develop]
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -19,6 +20,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          cache: npm
       - run: npm ci
       # Tests unitarios (jsdom, sin red ni secretos), entre ellos los del panel de Dispositivos de VILLO.
       - run: npx vitest run --maxWorkers=2

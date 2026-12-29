@@ -1,7 +1,7 @@
 # Asistente IA de configuración: cambios pendientes en el backend
 
 La web deja el asistente apagado (`IA_CONFIG_ENABLED = false` en `src/lib/features.ts`) hasta que
-pase QA_SEGURIDAD y se resuelvan backend #226 y #229. Estos dos cambios van en `saul1217/vaiinilla_back`,
+pase QA_SEGURIDAD y se resuelvan backend #226 y #229. Estos dos cambios van en `InnovaPro-mx/vaiinilla_back`,
 en un PR aparte hacia `develop`, con revisión de seguridad. Sin migraciones.
 
 ## 1. Tope real al xlsx ya descomprimido, antes de cargarlo

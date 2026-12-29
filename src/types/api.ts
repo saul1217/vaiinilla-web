@@ -1,17 +1,19 @@
-export type OperationalRole = 'cliente' | 'cajero' | 'cocina' | 'admin' | 'mesero';
-export type InvitationRole = Exclude<OperationalRole, 'cliente'>;
+export type OperationalRole =
+  "cliente" | "cajero" | "cocina" | "admin" | "mesero";
+export type InvitationRole = Exclude<OperationalRole, "cliente">;
 export type OrderStatus =
-  | 'por_cobrar'
-  | 'cobrado'
-  | 'preparando'
-  | 'listo'
-  | 'entregado'
-  | 'cancelado'
-  | 'no_recogido'
-  | 'expirado';
-export type PaymentMethod = 'stripe' | 'efectivo' | 'saldo';
-export type OrderDestination = 'para_llevar' | 'en_espacio';
-export type InvitationStatus = 'pendiente' | 'aceptada' | 'revocada' | 'reemplazada' | 'expirada';
+  | "por_cobrar"
+  | "cobrado"
+  | "preparando"
+  | "listo"
+  | "entregado"
+  | "cancelado"
+  | "no_recogido"
+  | "expirado";
+export type PaymentMethod = "stripe" | "efectivo" | "saldo";
+export type OrderDestination = "para_llevar" | "en_espacio";
+export type InvitationStatus =
+  "pendiente" | "aceptada" | "revocada" | "reemplazada" | "expirada";
 
 export interface ApiEnvelope<T> {
   data: T;
@@ -43,20 +45,20 @@ export interface SessionAccess {
   };
   rol: OperationalRole;
   identificador_cliente: string | null;
-  estado_establecimiento: 'activo' | 'suspendido';
+  estado_establecimiento: "activo" | "suspendido";
   cierre_operativo_disponible: boolean;
 }
 
 export interface TenantContextResponse {
   access_token: string;
-  token_type: 'Bearer';
+  token_type: "Bearer";
   expires_in: number;
   contexto: {
     usuario_id: string;
     membresia_id: string;
     establecimiento_id: string;
     rol: OperationalRole;
-    modo_restringido: null | 'solo_lectura' | 'cierre_operativo';
+    modo_restringido: null | "solo_lectura" | "cierre_operativo";
   };
 }
 
@@ -92,6 +94,13 @@ export interface InvitationAcceptance {
   aceptada_en: string;
 }
 
+/** Lo que el servidor dice del consentimiento de esta cuenta contra las versiones vigentes. */
+export interface Reconsentimiento {
+  requerido: boolean;
+  terminos_version: string;
+  privacidad_version: string;
+}
+
 export interface LegalVersions {
   terminos_version: string;
   terminos_url: string;
@@ -121,7 +130,7 @@ export interface IdentityRegistration {
 
 export interface AccountDeletion {
   solicitud_id: string;
-  estado: 'eliminada';
+  estado: "eliminada";
   eliminada_en: string;
 }
 
@@ -235,12 +244,12 @@ export interface OperationalStatus {
 }
 
 /** Cómo valida Caja la entrega de un pedido para llevar (migración 227 del back). */
-export type DeliveryValidation = 'qr_o_codigo' | 'qr' | 'codigo' | 'ninguna';
+export type DeliveryValidation = "qr_o_codigo" | "qr" | "codigo" | "ninguna";
 
 export interface OrderSpace {
   id: number;
   nombre: string;
-  tipo: 'mesa' | 'barra' | 'cancha' | 'drive_thru' | 'asiento';
+  tipo: "mesa" | "barra" | "cancha" | "drive_thru" | "asiento";
 }
 
 export interface OrderItemOption {
@@ -249,7 +258,7 @@ export interface OrderItemOption {
   precio_extra: string;
 }
 
-export type PreparationStation = 'cocina' | 'caja';
+export type PreparationStation = "cocina" | "caja";
 
 export interface OrderItem {
   id: number;
@@ -281,7 +290,7 @@ export interface OrderDetail {
   destino: OrderDestination;
   /** Contexto de la sesión de mesa a la que pertenece el pedido. */
   sesion_espacio_id?: string | null;
-  sesion_espacio_estado?: 'abierta' | 'cerrada' | null;
+  sesion_espacio_estado?: "abierta" | "cerrada" | null;
   espacio: OrderSpace | null;
   /** Dónde se forma el cliente para recogerlo (migración 222). Sin el back nuevo no viene. */
   fila?: OrderLine | null;
@@ -290,7 +299,7 @@ export interface OrderDetail {
   cashback_otorgado: string;
   total: string;
   /** Dónde nació el pedido: la app del cliente, el mostrador o una tablet VILLO. Un back anterior no lo manda. */
-  origen?: 'app' | 'mostrador' | 'villo' | null;
+  origen?: "app" | "mostrador" | "villo" | null;
   /** Importes oficiales derivados en backend del ledger de pagos y reembolsos. */
   monto_pagado?: string;
   saldo_pendiente?: string;
@@ -307,7 +316,7 @@ export interface OrderDetail {
   } | null;
   items: OrderItem[];
   vence_operacion_en?: string | null;
-  motivo_pendiente_operativo?: 'caja_inactiva' | 'cocina_inactiva' | null;
+  motivo_pendiente_operativo?: "caja_inactiva" | "cocina_inactiva" | null;
   /** Drive-thru: cuándo el cliente avisó que llegó por su pedido; null si no ha avisado. */
   llegada_en?: string | null;
   /** Cuándo entró el dinero; null mientras sigue por cobrar. Un back anterior no lo manda. */
@@ -336,7 +345,7 @@ export interface CashPaymentResult {
  * que el resto de la web no conoce (`por_aceptar` y `en_camino`); por eso no se agregan a
  * OrderStatus, que tiene mapas exhaustivos en otras pantallas.
  */
-export type HomeOrderStatus = OrderStatus | 'por_aceptar' | 'en_camino';
+export type HomeOrderStatus = OrderStatus | "por_aceptar" | "en_camino";
 
 export interface HomeOrderDelivery {
   direccion: string;
@@ -346,9 +355,9 @@ export interface HomeOrderDelivery {
   lng: number | null;
 }
 
-export interface HomeOrder extends Omit<OrderDetail, 'estado' | 'destino'> {
+export interface HomeOrder extends Omit<OrderDetail, "estado" | "destino"> {
   estado: HomeOrderStatus;
-  destino: OrderDestination | 'a_domicilio';
+  destino: OrderDestination | "a_domicilio";
   fecha_entrega?: string | null;
   franja_entrega?: string | null;
   /** Solo a domicilio y nunca para Cocina. */
@@ -357,7 +366,10 @@ export interface HomeOrder extends Omit<OrderDetail, 'estado' | 'destino'> {
   anticipo?: string | null;
   /** Lo que falta cobrar en la puerta; "0.00" si nada. */
   por_cobrar_al_entregar?: string;
-  cobrado_al_entregar?: { metodo: 'efectivo' | 'transferencia'; en: string } | null;
+  cobrado_al_entregar?: {
+    metodo: "efectivo" | "transferencia";
+    en: string;
+  } | null;
   aceptar_antes_de?: string | null;
   pagar_antes_de?: string | null;
   repartidor_nombre?: string | null;
@@ -372,7 +384,7 @@ export interface HomeAgendaDay {
 
 /** POST /pedidos/:id/pagos-mixtos (vaiinilla_back#211). */
 export interface MixedPaymentResult {
-  pago: { metodo_pago: 'efectivo' | 'terminal'; monto: string };
+  pago: { metodo_pago: "efectivo" | "terminal"; monto: string };
   restante: string;
   liquidada: boolean;
   pedido: OrderDetail;
@@ -380,7 +392,7 @@ export interface MixedPaymentResult {
 
 /** Pedido que registra el staff (POST /pedidos con rol mesero, cajero o admin). Solo efectivo. */
 export interface StaffOrderInput {
-  metodo_pago: 'efectivo';
+  metodo_pago: "efectivo";
   destino: OrderDestination;
   espacio_id: number | null;
   items: Array<{ producto_id: number; cantidad: number; opcion_ids: number[] }>;
@@ -389,7 +401,12 @@ export interface StaffOrderInput {
   cobrar_ahora?: true;
   monto_recibido?: string;
   /** Pedido tomado sin internet (migración 161). `sesion_caja_id` solo cuando Caja ya cobró. */
-  sin_conexion?: { id: string; sesion_caja_id?: string; capturado_en: string; folio_local: string };
+  sin_conexion?: {
+    id: string;
+    sesion_caja_id?: string;
+    capturado_en: string;
+    folio_local: string;
+  };
 }
 
 export interface OperationalSettings {
@@ -399,8 +416,8 @@ export interface OperationalSettings {
 
 /** Qué pasó con el cobro al instante: cobrado (con su cambio) o pendiente, con el motivo. */
 export type StaffOrderCharge =
-  | { estado: 'cobrado'; monto_recibido: string; cambio: string }
-  | { estado: 'pendiente'; codigo: string; mensaje: string };
+  | { estado: "cobrado"; monto_recibido: string; cambio: string }
+  | { estado: "pendiente"; codigo: string; mensaje: string };
 
 /** Pedido creado por staff. `cobro` solo viene cuando se pidió cobrar al instante. */
 export interface StaffOrderResult extends OrderDetail {
@@ -409,11 +426,11 @@ export interface StaffOrderResult extends OrderDetail {
 
 export interface PlatformContextResponse {
   access_token: string;
-  token_type: 'Bearer';
+  token_type: "Bearer";
   expires_in: number;
   autoridad: {
     id: string;
-    rol: 'superadmin';
+    rol: "superadmin";
   };
 }
 
@@ -463,14 +480,19 @@ export interface StripeFinancialAnalytics {
   saldo_pendiente_en_stripe: string | null;
   saldo_total_en_stripe: string | null;
   saldo_pendiente_periodo_estimado: string;
-  saldo_fuente: 'stripe_balance' | 'stripe_disabled' | 'account_unavailable' | 'currency_unavailable' | 'stripe_unavailable';
+  saldo_fuente:
+    | "stripe_balance"
+    | "stripe_disabled"
+    | "account_unavailable"
+    | "currency_unavailable"
+    | "stripe_unavailable";
   payout_enviado_banco: string;
   diferencia_estimado_real: string;
   conciliaciones_pendientes: number;
 }
 
 export type WalletMovementType =
-  'recarga_efectivo' | 'compra' | 'cashback' | 'cancelacion' | 'ajuste';
+  "recarga_efectivo" | "compra" | "cashback" | "cancelacion" | "ajuste";
 
 export interface WalletMovementMetric {
   tipo: WalletMovementType;
@@ -561,7 +583,7 @@ export interface PlatformEstablishmentMetric {
   id: string;
   nombre: string;
   slug: string;
-  estado: 'activo' | 'suspendido';
+  estado: "activo" | "suspendido";
   ventas: string;
   pedidos: number;
   ticket_promedio: string;
@@ -574,7 +596,7 @@ export interface PlatformAnalytics extends TenantAnalytics {
   establecimientos: PlatformEstablishmentMetric[];
 }
 
-export type SpaceType = 'mesa' | 'barra' | 'cancha' | 'drive_thru' | 'asiento';
+export type SpaceType = "mesa" | "barra" | "cancha" | "drive_thru" | "asiento";
 
 /** Resultado de crear espacios numerados en lote. */
 export interface SpaceBatchResult {
@@ -620,7 +642,7 @@ export interface StoreVideo {
 }
 
 /** Cómo funciona el negocio (guía "Flujo de mi tienda"). Solo la administración. */
-export type AssistantMode = 'ambos' | 'personal' | 'ninguno';
+export type AssistantMode = "ambos" | "personal" | "ninguno";
 
 export interface BusinessSettings {
   tipo: string;
@@ -677,7 +699,7 @@ export interface BusinessSettings {
   /** Vaiinilla fijó el tipo de negocio: no se puede cambiar aquí. Un backend anterior no lo manda. */
   tipo_bloqueado?: boolean;
   caja_entrega_en_espacio?: boolean;
-  entrega_en_espacio?: 'mesa' | 'barra' | 'ambas';
+  entrega_en_espacio?: "mesa" | "barra" | "ambas";
   cocina_prepara_sin_cobrar?: boolean;
   permite_pago_en_caja?: boolean;
   fondo_sugerido?: string | null;
@@ -694,7 +716,7 @@ export interface BusinessSettings {
   datos_transferencia?: string | null;
   telefono_contacto?: string | null;
   /** Filas para recoger (migración 222). Un backend anterior no los manda. */
-  reparto_filas?: 'lugar' | 'turno' | null;
+  reparto_filas?: "lugar" | "turno" | null;
   fila_express_espacio_id?: number | null;
   fila_express_hora_corte?: string | null;
 }
@@ -715,7 +737,7 @@ export interface LiveLine extends LineCounts {
 
 export interface LiveStaffRow {
   usuario_id: string;
-  rol: 'cajero' | 'mesero' | 'cocina';
+  rol: "cajero" | "mesero" | "cocina";
   nombre: string | null;
   entregados: number;
   listos: number;
@@ -726,7 +748,7 @@ export interface LiveStaffRow {
 /** GET /reportes/filas-en-vivo. */
 export interface LinesLiveBoard {
   fecha_operativa: string;
-  reparto_filas: 'lugar' | 'turno';
+  reparto_filas: "lugar" | "turno";
   antes_del_corte: boolean;
   filas: LiveLine[];
   sin_fila: LineCounts;
@@ -765,7 +787,12 @@ export interface ConfigTransitionPreflight {
   /** Motivos del contrato (OPERATIONS_IN_FLIGHT, HOTEL_TYPE_LOCKED…). */
   reason_codes?: string[];
   /** Lo que está abierto y bloquea el cambio, con su mensaje y cuántos hay. */
-  bloqueos?: { code: string; count: number; blocking: boolean; message: string }[];
+  bloqueos?: {
+    code: string;
+    count: number;
+    blocking: boolean;
+    message: string;
+  }[];
   advertencias?: { codigo?: string; mensaje?: string }[];
   /** Hay que mandarla al aplicar (`version_esperada`). */
   version_actual?: number;
@@ -789,15 +816,22 @@ export interface PlatformAuthority {
 }
 
 /** Las dos imágenes del negocio que sube su administración. */
-export type StoreImageKind = 'logo' | 'foto';
+export type StoreImageKind = "logo" | "foto";
 
 export type BusinessSettingsInput = Partial<
-  Omit<BusinessSettings, 'tipos_disponibles' | 'tienda_url' | 'imagen_url' | 'logo_url' | 'asistente_modo'>
+  Omit<
+    BusinessSettings,
+    | "tipos_disponibles"
+    | "tienda_url"
+    | "imagen_url"
+    | "logo_url"
+    | "asistente_modo"
+  >
 > & { asistente_modo?: AssistantMode };
 
 /** Un mensaje de la plática con el asistente de la tienda (POST /establecimiento/asistente). */
 export interface StoreAssistantMessage {
-  rol: 'dueno' | 'asistente';
+  rol: "dueno" | "asistente";
   texto: string;
 }
 
@@ -831,7 +865,8 @@ export interface StoreAssistantReply {
   quedan_mensajes?: number;
 }
 
-export type InventoryUnit = 'pieza' | 'ml' | 'l' | 'g' | 'kg' | 'oz' | 'botella' | 'porcion';
+export type InventoryUnit =
+  "pieza" | "ml" | "l" | "g" | "kg" | "oz" | "botella" | "porcion";
 
 /** Un insumo del inventario (GET /inventario/insumos); solo lo que usa la web. */
 export interface InventorySupply {
@@ -886,7 +921,7 @@ export interface InventoryMovementInput {
   /** UUID; el mismo en un reintento para que el servidor no lo registre dos veces. */
   id: string;
   insumo_id: number;
-  tipo: 'entrada' | 'merma' | 'conteo' | 'ajuste';
+  tipo: "entrada" | "merma" | "conteo" | "ajuste";
   cantidad: number;
   costo_unitario?: number;
   nota?: string;
@@ -934,7 +969,12 @@ export interface InventoryReport {
     costo_mermas: number;
     costo_diferencias: number;
   }[];
-  totales?: { costo_vendido?: number; costo_mermas?: number; costo_diferencias?: number; compras_monto?: number };
+  totales?: {
+    costo_vendido?: number;
+    costo_mermas?: number;
+    costo_diferencias?: number;
+    compras_monto?: number;
+  };
 }
 
 /** POST /inventario/asistente. */
@@ -979,7 +1019,14 @@ export interface StaffBookingInput {
 export interface UnpaidAccount {
   espacio: { id: number; nombre: string; tipo: SpaceType };
   /** Conteo (número) o lista de pedidos, según la versión del back. */
-  pedidos: number | { id: number; folio?: string | number; total?: string; restante?: string }[];
+  pedidos:
+    | number
+    | {
+        id: number;
+        folio?: string | number;
+        total?: string;
+        restante?: string;
+      }[];
   num_pedidos?: number;
   total: string;
   desde: string;
@@ -996,7 +1043,7 @@ export interface UnpaidAccounts {
 }
 
 /** Estado de un espacio: libre, con turno, en gracia o con la cuenta pendiente al terminar. */
-export type SpaceOccupancy = 'libre' | 'ocupada' | 'en_gracia' | 'por_cobrar';
+export type SpaceOccupancy = "libre" | "ocupada" | "en_gracia" | "por_cobrar";
 
 /** Un espacio en el mapa de disponibilidad (GET /espacios/disponibilidad). */
 export interface SpaceAvailability {
@@ -1065,18 +1112,24 @@ export interface SpaceSessionDetail {
   estado: SpaceOccupancy;
   saldada: boolean;
   fin_previsto: string | null;
-  sesion: { id: string; estado: string; inicio: string; fin_previsto: string | null; version: number } | null;
+  sesion: {
+    id: string;
+    estado: string;
+    inicio: string;
+    fin_previsto: string | null;
+    version: number;
+  } | null;
   cuenta: SpaceAccount | null;
 }
 
 /** La cuenta de una sesión cerrada (GET /espacios/:id/sesiones/:sesionId/cuenta): mismo `cuenta` con `grupos`. */
 export interface ClosedSpaceSessionDetail {
   espacio: OrderSpace;
-  sesion: NonNullable<SpaceSessionDetail['sesion']>;
+  sesion: NonNullable<SpaceSessionDetail["sesion"]>;
   cuenta: SpaceAccount;
 }
 
-export type AccountPaymentMethod = 'efectivo' | 'terminal';
+export type AccountPaymentMethod = "efectivo" | "terminal";
 
 export interface AccountCollection {
   pedidos_cobrados: number;
@@ -1089,11 +1142,17 @@ export interface AccountCollection {
   propina?: string;
 }
 
-export type AbonoMode = 'monto' | 'partes';
+export type AbonoMode = "monto" | "partes";
 
 /** POST /espacios/:id/sesion/abonos. */
 export interface AccountAbonoResult {
-  abono: { id: string; metodo_pago: AccountPaymentMethod; monto: string; monto_recibido: string | null; cambio: string };
+  abono: {
+    id: string;
+    metodo_pago: AccountPaymentMethod;
+    monto: string;
+    monto_recibido: string | null;
+    cambio: string;
+  };
   restante: string;
   propina?: string;
   liquidada: boolean;
@@ -1202,7 +1261,9 @@ export interface BookingCancelRefund {
 }
 
 /** Respuesta de la cancelación: la reserva cancelada y su reembolso (`null` si no hubo). */
-export type CancelledBooking = StaffBooking & { reembolso?: BookingCancelRefund | null };
+export type CancelledBooking = StaffBooking & {
+  reembolso?: BookingCancelRefund | null;
+};
 
 /** Fila del reporte GET /reservas/reembolsos (registro solo de inserción). */
 export interface BookingRefund {
@@ -1240,11 +1301,7 @@ export interface BookingSettingsInput {
 }
 
 export type StripeOnboardingStatus =
-  | 'pendiente'
-  | 'en_revision'
-  | 'habilitada'
-  | 'restringida'
-  | 'deshabilitada';
+  "pendiente" | "en_revision" | "habilitada" | "restringida" | "deshabilitada";
 
 export interface PlatformStripeSummary {
   stripe_account_id: string;
@@ -1275,21 +1332,21 @@ export interface TenantCardPayments {
 
 /** Aprobación de la plataforma para cobrar con tarjeta. `estado: null` = nunca aprobada. */
 export interface CardPlatformApproval {
-  estado: 'aprobada' | 'revocada' | null;
+  estado: "aprobada" | "revocada" | null;
   vigente: boolean;
   /** `backfill` = heredada de la migración 217, no la decidió una persona. */
-  origen?: 'plataforma' | 'backfill' | null;
+  origen?: "plataforma" | "backfill" | null;
   aprobada_en?: string | null;
   revocada_en?: string | null;
 }
 
 export interface CardApprovalHistoryEntry {
   id: string;
-  accion: 'aprobar' | 'revocar' | 'backfill' | (string & {});
+  accion: "aprobar" | "revocar" | "backfill" | (string & {});
   actor_tipo?: string | null;
   autoridad_id?: string | null;
-  estado_antes?: 'aprobada' | 'revocada' | null;
-  estado_despues?: 'aprobada' | 'revocada' | null;
+  estado_antes?: "aprobada" | "revocada" | null;
+  estado_despues?: "aprobada" | "revocada" | null;
   stripe_enabled_antes?: boolean | null;
   stripe_enabled_despues?: boolean | null;
   motivo?: string | null;
@@ -1356,7 +1413,7 @@ export interface PlatformEstablishment {
   whatsapp_url?: string | null;
   sitio_web_url?: string | null;
   tipo?: EstablishmentType;
-  estado: 'activo' | 'suspendido';
+  estado: "activo" | "suspendido";
   suspendido_en: string | null;
   motivo_suspension: string | null;
   creado_en: string;
@@ -1385,7 +1442,7 @@ export interface EstablishmentInput {
   tipo?: EstablishmentType;
 }
 
-export type EstablishmentType = 'cafeteria' | 'restaurante' | 'padel';
+export type EstablishmentType = "cafeteria" | "restaurante" | "padel";
 
 export interface CatalogCategory {
   id: number;
@@ -1412,7 +1469,7 @@ export interface CatalogOptionGroup {
 export interface CatalogProduct {
   id: number;
   categoria_id: number;
-  estacion_preparacion: 'cocina' | 'caja';
+  estacion_preparacion: "cocina" | "caja";
   nombre: string;
   descripcion: string | null;
   ingredientes: string | null;
@@ -1448,7 +1505,7 @@ export interface CatalogOptionGroupInput {
 
 export interface CatalogProductInput {
   categoria_id: number;
-  estacion_preparacion: 'cocina' | 'caja';
+  estacion_preparacion: "cocina" | "caja";
   nombre: string;
   descripcion: string | null;
   ingredientes: string | null;
@@ -1464,18 +1521,22 @@ export interface CatalogCategoryInput {
   orden: number;
 }
 
-export type RefundMethod = 'efectivo' | 'terminal' | 'otro';
+export type RefundMethod = "efectivo" | "terminal" | "otro";
 
 /** Dinero que el negocio debe regresar a mano; Caja lo confirma al devolverlo. */
 export interface PendingRefund {
   id: string;
-  origen: 'sobrante_cuenta' | 'rechazo_articulo' | 'cancelacion' | 'reserva_cancelada';
+  origen:
+    | "sobrante_cuenta"
+    | "rechazo_articulo"
+    | "cancelacion"
+    | "reserva_cancelada";
   espacio_id: number | null;
   pedido_id: string | null;
   /** efectivo, terminal, saldo o una mezcla ("efectivo+terminal"). */
   metodo_original: string;
   monto: string;
-  estado: 'pendiente' | 'devuelta';
+  estado: "pendiente" | "devuelta";
   creado_en: string;
   metodo_devolucion: RefundMethod | null;
   nota: string | null;
@@ -1489,7 +1550,7 @@ export interface ItemRejectionResult {
     motivo: string;
     monto: string;
     /** ninguno: no se había pagado; efectivo: salió del cajón; stripe: reembolso; manual: tarea de Caja. */
-    metodo_reembolso: 'ninguno' | 'efectivo' | 'stripe' | 'manual';
+    metodo_reembolso: "ninguno" | "efectivo" | "stripe" | "manual";
     stripe_refund_id: string | null;
   };
   /** Solo con metodo_reembolso = manual: la devolución que Caja debe entregar y confirmar. */
@@ -1500,7 +1561,7 @@ export interface ItemRejectionResult {
 export interface VilloDevice {
   id: string;
   nombre: string;
-  estado: 'activo' | 'revocado';
+  estado: "activo" | "revocado";
   espacio: { id: number; nombre: string | null } | null;
   token: {
     emitido: boolean;
@@ -1552,14 +1613,26 @@ export interface HotelSettings {
 }
 
 /** Lo que acepta PUT /hotel/configuracion: todo menos `activo`; `hora_checkout` no admite null. */
-export type HotelSettingsInput = Partial<Omit<HotelSettings, 'activo' | 'hora_checkout'>> & {
+export type HotelSettingsInput = Partial<
+  Omit<HotelSettings, "activo" | "hora_checkout">
+> & {
   hora_checkout?: string;
 };
 
 /** GET /hotel/resumen (admin). */
 export interface HotelSummary {
-  habitaciones: { total: number; ocupadas: number; por_limpiar: number; sin_molestar: number };
-  room_service: { pedidos_hoy: number; ventas_hoy: string | null; pedidos_a_cuartos: number; en_cocina_ahora: number };
+  habitaciones: {
+    total: number;
+    ocupadas: number;
+    por_limpiar: number;
+    sin_molestar: number;
+  };
+  room_service: {
+    pedidos_hoy: number;
+    ventas_hoy: string | null;
+    pedidos_a_cuartos: number;
+    en_cocina_ahora: number;
+  };
   solicitudes: { abiertas: number; mas_vieja_desde: string | null };
   lo_mas_pedido: { producto: string; cantidad: number }[];
   llegadas_hoy: number;
@@ -1578,10 +1651,14 @@ export interface HotelRoom {
   nombre: string;
   piso: number | null;
   categoria: string | null;
-  limpieza: 'lista' | 'por_limpiar';
+  limpieza: "lista" | "por_limpiar";
   ocupada: boolean;
   no_molestar: boolean;
-  estancia: { id: string; huesped_nombre: string | null; salida_prevista: string | null } | null;
+  estancia: {
+    id: string;
+    huesped_nombre: string | null;
+    salida_prevista: string | null;
+  } | null;
   solicitudes_abiertas: number;
   pedidos_en_curso: number;
   qr_token?: string | null;
@@ -1605,9 +1682,9 @@ export interface HotelRoomBatchResult {
 }
 
 /** Estado de una estancia (vaiinilla_back estancias.service). */
-export type HotelStayStatus = 'reservada' | 'en_casa' | 'salio' | 'cancelada';
+export type HotelStayStatus = "reservada" | "en_casa" | "salio" | "cancelada";
 
-export type HotelChargeCategory = 'minibar' | 'spa' | 'salida_tardia' | 'otro';
+export type HotelChargeCategory = "minibar" | "spa" | "salida_tardia" | "otro";
 
 /** Un cargo manual de recepción (POST /estancias/:id/cargos). */
 export interface HotelStayCharge {
@@ -1647,8 +1724,14 @@ export interface HotelStay {
   tarifa_noche: string | null;
   no_molestar: boolean;
   total: string;
-  cuenta: { noches_total: string; cargos_total: string; pedidos_total: string; total: string; pedidos_pendientes: number };
-  metodo_cobro: 'efectivo' | 'tarjeta' | null;
+  cuenta: {
+    noches_total: string;
+    cargos_total: string;
+    pedidos_total: string;
+    total: string;
+    pedidos_pendientes: number;
+  };
+  metodo_cobro: "efectivo" | "tarjeta" | null;
   total_cobrado: string | null;
   cargos: HotelStayCharge[];
   pedidos: HotelStayOrder[];
@@ -1685,13 +1768,15 @@ export interface HotelChargeInput {
 
 /** POST /estancias/:id/checkout: la app no cobra, registra con qué pagó el huésped. */
 export interface HotelCheckoutInput {
-  metodo_pago: 'efectivo' | 'tarjeta';
+  metodo_pago: "efectivo" | "tarjeta";
   total_esperado: string;
   version_esperada: number;
 }
 
-export type HotelRequestType = 'toallas' | 'almohadas' | 'limpieza' | 'cargador' | 'salida_tardia' | 'otro';
-export type HotelRequestStatus = 'pendiente' | 'tomada' | 'resuelta' | 'cancelada';
+export type HotelRequestType =
+  "toallas" | "almohadas" | "limpieza" | "cargador" | "salida_tardia" | "otro";
+export type HotelRequestStatus =
+  "pendiente" | "tomada" | "resuelta" | "cancelada";
 
 /** GET /solicitudes-hotel (el personal ve las abiertas de todo el hotel). */
 export interface HotelRequest {
@@ -1736,7 +1821,11 @@ export interface WalletClientMovement {
 }
 
 export interface WalletClientDetail {
-  cliente: { usuario_id: string; nombre: string; identificador_cliente: string | null };
+  cliente: {
+    usuario_id: string;
+    nombre: string;
+    identificador_cliente: string | null;
+  };
   wallet: {
     id: string | null;
     usuario_id: string;
@@ -1764,7 +1853,7 @@ export interface WalletCashRecharge {
  * docs/padres-hijos.md). `codigo_union`: 'generar' crea uno nuevo, null lo quita, ausente no lo toca.
  */
 export interface SchoolSettingsInput {
-  codigo_union?: 'generar' | null;
+  codigo_union?: "generar" | null;
   union_requiere_codigo?: boolean;
   tutores_requieren_aprobacion?: boolean;
   recarga_minima?: string;
@@ -1795,7 +1884,12 @@ export interface SchoolReservedDay {
   fecha: string;
   pedidos: number;
   sin_servicio: string | null;
-  productos: { producto_id: number; nombre: string; cantidad: number; pedidos: number }[];
+  productos: {
+    producto_id: number;
+    nombre: string;
+    cantidad: number;
+    pedidos: number;
+  }[];
 }
 
 /** Un alumno del padrón. */
